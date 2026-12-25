@@ -43,7 +43,8 @@ the last one.
 - **Contradictions** — claims that conflict across pages. Open an `ISS-NNN`
   (kind: contradiction) with both sides quoted; do not pick a winner.
 - **Stale claims** — pages a newer source has superseded. Flag and propose update.
-- **Orphans** — pages with no inbound wikilinks; decide link or deprecate.
+- **Orphans** — pages with no inbound wikilinks; decide link or deprecate. An
+  Issue needs none.
 - **Domain terms** — apply [[rule.structure-needs-stereotype]] and
   [[rule.one-term-per-meaning]]. Ask before changing a term’s classification.
   Look for two words for the same thing. For each domain term, stakeholder and
@@ -92,7 +93,8 @@ the last one.
   adding it; for an open point on an `accepted` page, propose an Issue or
   `review`.
 - **Source drift** — recompute sha256 for each `SRC-NNN` against the file at its
-  `origin:` path (archived sources live in `sys42/spec/archive/captured/`); mismatch means
+  `origin:` path, which starts at `sys42/spec/` (archived sources live in
+  `sys42/spec/archive/captured/`); mismatch means
   the captured original changed after capture → re-capture. A missing file at `origin:` is itself
   an Issue.
 - **Requirement delivery drift** — run `python3 sys42/method/scripts/delivery.py`.
