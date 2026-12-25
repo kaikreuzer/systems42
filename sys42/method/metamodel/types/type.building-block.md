@@ -39,7 +39,7 @@ One page per building block. The white box (children + their `uses:` arrows) is 
 - `drivers:` `[[GOAL-...]]`, `[[FR-...]]`, `[[QR-...]]`, `[[CON-...]]` this block answers
 - `decisions:` `[[DR-...]]` that shaped this block
 - `uses:` `[[BB-...]]` / `[[EIF-...]]` it depends on (arrows of the white box)
-- `state:` outdated | current | planned | target; empty = target
+- `state:` `planned` for anything decided but not built yet, `current` only for what is in use today, `outdated` for what is no longer in use, `target` for the intended end state; empty = target
 - `parent:` `[[BB-...]]` the enclosing block; empty or `[[CTX-...]]` = level 1
 - `location:` optional: directory / module / package in the code
 - `superseded-by:` `[[BB-...]]` on a replaced page: its successor

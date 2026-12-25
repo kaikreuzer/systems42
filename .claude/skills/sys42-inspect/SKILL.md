@@ -40,6 +40,13 @@ and skip the checks below.
 - **Orphans** — pages with no inbound wikilinks; decide link or deprecate.
 - **Domain terms** — apply [[rule.structure-needs-stereotype]] and
   [[rule.one-term-per-meaning]]. Ask before changing a term’s classification.
+  Look for two words for the same thing: a word on any page, role names
+  included, that means the same as a page's title but is neither the title nor
+  an alias ("cart" beside *basket*, "customer" beside *buyer*). Look also for
+  one word with two meanings ("shop" for the website and for the building).
+  Name every entity that has no relationship from or to another term, and every
+  attribute that holds a list of things with fields of their own: it is
+  usually a missing term, such as an order item.
 - **Missing pages** — concepts referenced but with no page (domain terms used
   but undefined, stakeholders mentioned but not profiled).
 - **Broken links and inbox citations** — `metamodel-lint.py` reports every
@@ -60,6 +67,12 @@ and skip the checks below.
 - **Untestable quality requirements** — any `QR-NNN` with `testable: false` or no
   quantified measure → Issue.
 - **Unsourced claims** — assertions with empty `sources:` and no `> [!assumption]`.
+  Search the captured originals for the claim before you call it unsourced.
+- **Architecture state** — `state: current` means in use today. In a wiki
+  without any functional requirement at `delivery: implemented` or `partial`,
+  ask the human about every architecture page that says `current`.
+- **Budgets and time** — an amount, a time window or a deadline that is
+  available to the project but appears only on a constraint is missing in R4.
 - **Page history and open points** — pages that tell how they came about: a
   History section, dated notes such as "(human, 2026-10-13)", a former name
   in the text instead of `aliases:` (`sys42/method/writing-style.md`). An Open
@@ -98,7 +111,8 @@ and skip the checks below.
   minimal guarantee is stated (FR-024). Missing content is a finding, never a
   rewrite.
 - **Coverage gaps** — Agile features with no stories; Cockburn use-case
-  requirements with no acceptance path.
+  requirements with no acceptance path; functional requirements with an empty
+  `goal:`, unless the page says it is an enabler. Propose the goal.
 - **Actors in text and fields** — every actor that a use case's text names as
   taking part, even without a link, is in an actor field, and every supporting
   actor acts in a step. The lint finds only actors that a step links. Propose
@@ -132,7 +146,11 @@ and skip the checks below.
 
 ## Output
 1. An **inspection report** presented in chat (or filed as a wiki page if lasting).
-2. New/updated `ISS-NNN` for every finding worth tracking.
+   It lists every check above by name, each with its findings, "nothing found"
+   or "not run" with the reason.
+2. New/updated `ISS-NNN` for every finding worth tracking, each with an `owner:`:
+   the stakeholder who can decide it. Leave it empty only when the wiki names
+   nobody who could, and say so in the report.
 3. Auto-fix only high-confidence, mechanical issues (exact-match broken link to an
    existing page). Everything judgmental → queue as an Issue for the human.
 4. Commit as `Inspect: <scope> (<n> findings, ISS-NNN, …)`.

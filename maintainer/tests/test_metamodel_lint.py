@@ -695,6 +695,68 @@ def test_a_template_placeholder_left_on_a_page_is_flagged():
     assert "templates/" not in out, out
 
 
+def test_a_relation_names_a_page_only_by_wikilink():
+    # A Capture wrote `drivers: [FR-001]` on every page: the dashboard followed none of them.
+    def setup(root):
+        _page(root, "sys42/spec/wiki/stakeholders", "STK-001-owner", "stakeholder")
+        _page(root, "sys42/spec/wiki/goals", "GOAL-001-bare", "goal",
+              "stereotype: objective\nbeneficiary: [STK-001]\nrelated: [STK-001, STK-999]\n")
+        _page(root, "sys42/spec/wiki/issues", "ISS-001-unquoted", "issue", "raised-by: agent\nowner: [[STK-001-owner]]\n")
+        _page(root, "sys42/spec/wiki/issues", "ISS-002-ok", "issue", 'raised-by: agent\nowner: "[[STK-001-owner]]"\n')
+    r = _lint_copy(setup)
+    assert "Traceback" not in r.stderr, r.stderr
+    out = r.stdout
+    assert ('GOAL-001-bare.md: not a wikilink, write each in quotes and double brackets: '
+            'STK-001 in ') in out, out
+    assert '→ "[[STK-001-owner]]"; STK-999 in related → "[[<file name>]]"' in out, out
+    assert out.count("GOAL-001-bare.md: not a wikilink") == 1, out
+    assert 'ISS-001-unquoted.md: not a wikilink' in out, out
+    assert "ISS-002-ok" not in out, out
+
+
+def test_page_text_links_pages_by_wikilink_and_names_its_numbers():
+    con, qr = "sys42/spec/wiki/constraints", "sys42/spec/wiki/quality-requirements"
+    bodies = {
+        (con, "CON-001-link"): "See [CON-002](../constraints/CON-002-ok.md#Scope).\n",
+        (con, "CON-002-ok"): "See [the docs](https://example.org/a.md), [below](#Scope), `[x](y.md)` and\n"
+                             "[[CON-001-link]]. Radiator X 10 minutes away, an X-ray, 5 minutes, 4X%.\n",
+        (qr, "QR-001-open"): "Someone orders in under X minutes, in XX % of the cases.\n",
+        (qr, "QR-002-de"): "Die Seite l\u00e4dt in unter X Sekunden.\n",
+    }
+
+    def setup(root):
+        for (folder, name), body in bodies.items():
+            _page(root, folder, name, "constraint" if folder == con else "quality-requirement", "dimensions: [usable]\n" if folder == qr else "")
+            with (root / folder / f"{name}.md").open("a", encoding="utf-8") as f:
+                f.write("\n" + body)
+    r = _lint_copy(setup)
+    assert "Traceback" not in r.stderr, r.stderr
+    out = r.stdout
+    assert "CON-001-link.md: Markdown link to ../constraints/CON-002-ok.md" in out and "[[CON-002-ok]]" in out, out
+    assert 'QR-001-open.md: "X minutes" has no number yet' in out and 'QR-001-open.md: "XX %"' in out, out
+    assert 'QR-002-de.md: "X Sekunden" has no number yet' in out, out
+    assert "CON-002-ok.md:" not in out, out
+
+
+def test_a_source_record_keeps_no_empty_section():
+    src = "sys42/spec/archive/sources"
+
+    def setup(root):
+        for name, body in (("SRC-001-empty", "One line.\n\n## Closing round\n\n## Decisions in the opening round\n- x\n"),
+                           ("SRC-002-placeholder", "One line.\n\n## Closing round\n1. {question} \u2192 {answer}\n"),
+                           ("SRC-003-ok", "One line.\n\n## Closing round\n1. Who? \u2192 Georg\n"),
+                           ("SRC-004-left-out", "One line.\n")):
+            _page(root, src, name, "source")
+            with (root / src / f"{name}.md").open("a", encoding="utf-8") as f:
+                f.write("\n" + body)
+    r = _lint_copy(setup)
+    assert "Traceback" not in r.stderr, r.stderr
+    out = r.stdout
+    assert 'SRC-001-empty.md: section "Closing round" is empty' in out, out
+    assert "SRC-002-placeholder.md: template placeholder {question}" in out, out
+    assert "SRC-003-ok" not in out and "SRC-004-left-out" not in out, out
+
+
 def test_any_in_a_pairing_allows_every_type():
     # `related` connects any type to any type, `sources` any type to a source,
     # `ingested-pages` a source to any type.
@@ -1084,6 +1146,9 @@ if __name__ == "__main__":
     test_code_in_a_template_is_no_placeholder()
     test_a_link_points_at_a_type_its_relation_allows()
     test_a_template_placeholder_left_on_a_page_is_flagged()
+    test_a_relation_names_a_page_only_by_wikilink()
+    test_page_text_links_pages_by_wikilink_and_names_its_numbers()
+    test_a_source_record_keeps_no_empty_section()
     test_any_in_a_pairing_allows_every_type()
     test_a_broken_link_and_a_plain_value_are_no_target_findings()
     test_a_page_cites_only_stable_targets()

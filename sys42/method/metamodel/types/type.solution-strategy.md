@@ -30,5 +30,5 @@ explains why they fit together, it never restates them.
 - Title: the system's name, e.g. "Systems42"; there is one strategy per system.
 - `drivers:` `[[QR-...]]`, `[[GOAL-...]]`, `[[CON-...]]` the strategy answers
 - `decisions:` `[[DR-...]]` it summarises (link, never restate)
-- `state:` outdated | current | planned | target; empty = target
+- `state:` `planned` for anything decided but not built yet, `current` only for what is in use today, `outdated` for what is no longer in use, `target` for the intended end state; empty = target
 - `superseded-by:` `[[SOL-...]]` on a replaced page: its successor

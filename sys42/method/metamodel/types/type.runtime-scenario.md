@@ -36,6 +36,6 @@ The sequence diagram is projected from `steps:` — never draw it here.
 - `steps:` in order: - {from: "`[[STK-...]]`", to: "`[[BB-...]]`", message: "…", note: "optional"}
 - `realizes:` `[[FR-...]]` / `[[ACT-...]]` this scenario carries out
 - `decisions:` `[[DR-...]]` behind this flow
-- `state:` outdated | current | planned | target; empty = target
+- `state:` `planned` for anything decided but not built yet, `current` only for what is in use today, `outdated` for what is no longer in use, `target` for the intended end state; empty = target
 - from/to: `[[BB-...]]`, `[[EIF-...]]`, `[[DN-...]]` or `[[STK-...]]` (drawn as actor)
 - `superseded-by:` `[[RS-...]]` on a replaced page: its successor

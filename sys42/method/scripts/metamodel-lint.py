@@ -48,7 +48,11 @@ raises when they drift, so this script diffs them:
     (systems42#214);
   * no link to a metamodel file under its name from before DR-044, and no
     template variable (`{{id}}`), placeholder (`{…}`) or placeholder link
-    (`[[FR-...]]`) left on a wiki page.
+    (`[[FR-...]]`) left on a wiki page;
+  * a relation field names a page only by a wikilink, never by a bare ID;
+  * no Markdown link to a page of the wiki, and no measure without its number
+    ("under X minutes") on a wiki page;
+  * no empty section and no placeholder in a source record.
 
 Run from the repo root:  python3 sys42/method/scripts/metamodel-lint.py [--no-targets]
 Exit status 1 on any finding. Requires PyYAML.
@@ -555,6 +559,23 @@ def linked_pages(value: object) -> list[str]:
     return stems
 
 
+_PAGE_ID = re.compile(r"\b[A-Z][A-Z0-9]*-\d{3,}(?![\d])")
+
+
+def bare_ids(value: object) -> list[str]:
+    """The entries of a relation field that name a page by its ID but are no
+    wikilink, so no tool follows them. A plain value (`raised-by: agent`) is fine."""
+    out: list[str] = []
+    for entry in value if isinstance(value, list) else [value]:
+        for end in [entry.get("from"), entry.get("to")] if isinstance(entry, dict) else [entry]:
+            while isinstance(end, list) and len(end) == 1:  # [[X]] without quotes is a list in YAML
+                end = end[0]
+            text = str(end or "").strip()
+            if _PAGE_ID.search(text) and not _LINK.fullmatch(text):
+                out.append(text)
+    return out
+
+
 def lint_link_targets(types: dict, relations: dict, model: "mmodel.Metamodel", universal: list[dict]) -> None:
     """A relation's edges are a rule for every page (meta#154): a link in a
     relation field points at a page of a type the edges allow for the type of
@@ -573,6 +594,7 @@ def lint_link_targets(types: dict, relations: dict, model: "mmodel.Metamodel", u
         if isinstance(data, dict) and data.get("type"):
             pages[path] = data
     type_of = {path.stem: str(data["type"]) for path, data in pages.items()}
+    stem_of = {str(data.get("id")): path.stem for path, data in pages.items()}
     for path, data in pages.items():
         tn = str(data["type"])
         if tn not in types:
@@ -580,10 +602,14 @@ def lint_link_targets(types: dict, relations: dict, model: "mmodel.Metamodel", u
         fields = model.fields(tn, str(data.get("stereotype") or ""))
         if types[tn].get("universal", True):
             fields = fields + universal
+        bare: dict[str, list[str]] = {}  # entry -> the fields that hold it
         for f in fields:
             rel = relations.get(str(f.get("relation") or ""))
             if not rel or (tn, f["name"]) in _TARGETS_CHECKED_ELSEWHERE:
                 continue
+            if rel["name"] != "sources":  # the stricter check below reports those
+                for entry in bare_ids(data.get(f["name"])):
+                    bare.setdefault(entry, []).append(f["name"])
             allowed = [str(e.get("to")) for e in rel.get("edges", []) if e.get("from") in (tn, "any")]
             if not allowed or "any" in allowed:  # no edge from this type: the type check reports it
                 continue
@@ -597,6 +623,10 @@ def lint_link_targets(types: dict, relations: dict, model: "mmodel.Metamodel", u
                 if target and target not in allowed:
                     fail(f"{repo_path(path)}: {f['name']} links {stem} ({target}); "
                          f"relation {rel['name']} allows {', '.join(allowed)}")
+        if bare:  # one finding per page: a page made this way has many of them
+            fail(f"{repo_path(path)}: not a wikilink, write each in quotes and double brackets: " + "; ".join(
+                f"{entry} in {', '.join(names)} → \"[[{stem_of.get(_PAGE_ID.search(entry)[0], '<file name>')}]]\""
+                for entry, names in bare.items()))
 
 
 _OLD_LINK_SCOPE = ("sys42/spec/wiki", "sys42/method", ".agents", "sys42/custom")
@@ -713,6 +743,42 @@ def lint_placeholders(path: Path) -> None:
     if m:
         fail(f"{repo_path(path)}: template placeholder {m[0][:50]} left on the page; "
              "replace it with content or drop it")
+
+
+# A Markdown link to a page of the vault. A wiki page is linked with a wikilink.
+_MARKDOWN_PAGE_LINK = re.compile(r"\]\((?!\w[\w+.-]*:|#)([^()\s]+\.md)(?:#[^()\s]*)?\)")
+# A measure whose number is still open, e.g. "in under X minutes".
+_OPEN_NUMBER = re.compile(
+    r"(?<![\w.*/-])(?:X{1,3}|Y{1,3})\s*(?:%|(?:percent|Prozent|ms|milliseconds?|seconds?|minutes?|hours?|days?|weeks?"
+    r"|months?|years?|euros?|EUR|Millisekunden?|Sekunden?|Minuten?|Stunden?|Tagen?|Wochen?|Monaten?|Jahren?)\b)")
+
+
+def lint_page_text(path: Path) -> None:
+    """Findings in the text of a wiki page: a Markdown link to a page of this
+    wiki, which leads nowhere on the website, and a measure without its number."""
+    text = strip_code(path.read_text(encoding="utf-8"))
+    for link in dict.fromkeys(_MARKDOWN_PAGE_LINK.findall(text)):
+        fail(f"{repo_path(path)}: Markdown link to {link}; link a page with a wikilink, "
+             f"[[{link.rsplit('/', 1)[-1].removesuffix('.md')}]]")
+    for m in dict.fromkeys(m[0] for m in _OPEN_NUMBER.finditer(text)):
+        fail(f"{repo_path(path)}: \"{m}\" has no number yet; ask the human for it, "
+             "or say in words that it is open and raise an Issue")
+
+
+def lint_source_records() -> None:
+    """A source record keeps no empty section: a round that settled nothing is
+    left out, and one that was skipped still has to be held."""
+    for path in sorted(SOURCES.glob("*.md")) if SOURCES.is_dir() else []:
+        body = strip_code(mmodel.split(path.read_text(encoding="utf-8"))[1])
+        parts = re.split(r"^##\s+(.+?)\s*$", body, flags=re.M)
+        for heading, content in zip(parts[1::2], parts[2::2]):
+            if not content.strip():
+                fail(f"{repo_path(path)}: section \"{heading}\" is empty; hold the round and record "
+                     "its answers, or leave the section out if there was nothing to ask")
+        m = _PLACEHOLDER.search(body)
+        if m:
+            fail(f"{repo_path(path)}: template placeholder {m[0][:50]} left on the page; "
+                 "replace it with content or drop it")
 
 
 def lint_page_stereotypes(spec: dict, stereotypes: dict, model: "mmodel.Metamodel") -> None:
@@ -1212,6 +1278,8 @@ def main() -> int:
         if re.search(r"\{\{(id|title|date)\}\}", text):
             fail(f"{repo_path(path)}: template variable left on the page")
         lint_placeholders(path)
+        lint_page_text(path)
+    lint_source_records()
 
     if findings:
         print(f"metamodel-lint: {len(findings)} finding(s)")

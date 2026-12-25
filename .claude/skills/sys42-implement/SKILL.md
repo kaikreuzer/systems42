@@ -132,6 +132,11 @@ Use-case slices always go through the normal loop, where `partial` is defined.
   `implemented` or `partial`; do not store a second commit hash on the
   requirement page. Automatically marking a page `outdated` preserves the
   previous active baseline.
+- **Architecture state.** In the change that records a delivery, propose
+  `state: current` for every architecture page (building block, runtime
+  scenario, deployment node, concept, solution strategy) that says `planned` or
+  `target` and whose part is now in use, and `outdated` for one that it
+  replaced. The human confirms the list. A verify run does the same.
 - `delivery.py` compares the current requirement with the baseline version,
   ignoring those two metadata lines and a moved folder in a link to a file in
   `sys42/spec/`. Requirement-content drift sets

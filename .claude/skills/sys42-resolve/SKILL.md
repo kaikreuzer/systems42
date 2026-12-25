@@ -12,19 +12,26 @@ argument-hint: "<ISS-NNN or Issue title>"
 
 Resolve an open Issue with the human and update the affected requirements.
 
-1. Read the Issue and every linked page, then summarize the unresolved choice
-   and its consequences.
-2. Ask the human for the decision. Do not choose a side or edit pages before
-   the human answers.
+1. Read the Issue and every linked page, then summarize the unresolved choice.
+2. Ask the human for the decision. Lay out the options with their consequences
+   and recommend one, with the reason. Do not choose a side or edit pages
+   before the human answers.
 3. Identify which requirement pages the answer changes. Before changing any FR
    with `delivery: implemented` or `partial`, follow the **Delivery drift**
-   convention in `AGENTS.md`.
+   convention in `AGENTS.md`. Check what the answer does to each requirement:
+   does its measure or guarantee still make sense, and can it still be tested?
+   If not, tell the human before you write.
 4. Update the affected page(s), set `updated:` to today and link the decision
    rationale where appropriate. Update the diagrams that show a changed page
    (`shows:`) in the same commit, as in step 5 of the `sys42-capture` skill, or ask the human
-   when the change to a diagram is unclear.
+   when the change to a diagram is unclear. If the answer replaces a value or a
+   word, search all of `sys42/spec/wiki/` for the old one and update every page
+   that still has it, also where it stands inside a sum or a sentence.
 5. Resolve the Issue (`resolved` or `wontfix`) only when the answer is applied.
+   Keep its question and both sides as they were, and add the decision under
+   **Resolution**.
    If the decision changes functional-requirement content, Inspect's
    `delivery.py` check marks any checked implementation `outdated`.
-6. Commit as `Resolve: <issue title> (ISS-NNN)` and
+6. Run `python3 sys42/method/scripts/metamodel-lint.py`, fix every finding on
+   the changed pages, commit as `Resolve: <issue title> (ISS-NNN)` and
    report the changed pages and remaining open questions.

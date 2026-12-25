@@ -107,7 +107,24 @@ between tool calls. Every page you write below is captured **in the project lang
    quality-requirement / constraint / resource / roadmap-entry / building-block /
    solution-strategy / runtime-scenario / deployment-node / crosscutting-concept).
    Prefer extending an existing page over creating a near-duplicate — check
-   `sys42/spec/index.md` first.
+   `sys42/spec/index.md` first. When the source uses the term of an existing
+   page, add the source to that page's `sources:`. When it uses another word
+   for the same thing ("cart" for *basket*), ask which word applies and put the
+   other one into `aliases:`.
+
+   Easily missed:
+   - **Every release** the source names gets a roadmap entry, the first one
+     included, or a question.
+   - **A decision** the source gives with its rejected alternatives is a
+     candidate for a decision record. Check the three tests of the
+     **Decisions** convention, and ask when unsure.
+   - **Money, time and deadlines** that are available are resources (R4), one
+     page per amount. Write a recurring amount with its period, e.g.
+     `unit: EUR per month`. A rule that narrows the solution is a constraint.
+   - **Building blocks:** few and large on level 1. A part deserves its own
+     page when it is important, surprising, risky, complex or volatile. If the
+     source lists more parts, ask whether to group them.
+   - **`goal:`** of every functional requirement: propose the goal it serves.
 5. **Write / update pages.** Create every new page with
    `python3 sys42/method/scripts/new-page.py <type> --title "…" [--stereotype <s>] [--level <l>] [--parent <ID>]…`;
    never assemble one by hand. For a functional requirement, decide its
@@ -159,8 +176,10 @@ between tool calls. Every page you write below is captured **in the project lang
    answer supports goes into a `> [!assumption]` block, or is left out.
 6. **Ask first, then flag.** Every contradiction with existing content, gap,
    ambiguity, untestable quality goal or missing stakeholder is a **question
-   before it is an Issue.** Collect them all and put them to the human in a
-   **closing round**:
+   before it is an Issue.** So is a usual topic that neither the source nor the
+   wiki mentions although the system needs an answer, e.g. how long personal
+   data is kept, or what happens when an external system does not respond.
+   Collect them all and put them to the human in a **closing round**:
 
    - **One message, every question that can be asked now.** Number them. Each
      names the page or claim it concerns, lays out the options where there
@@ -229,12 +248,18 @@ between tool calls. Every page you write below is captured **in the project lang
    the inbox to *un-captured* sources only; the file's content (and thus its sha256) is
    unchanged, so drift detection still resolves it via `origin:`. Sources with no file
    (e.g. a verbal interview) skip this.
-9. **Lint, then commit.** Run `python3 sys42/method/scripts/metamodel-lint.py`
+9. **Compare, lint, then commit.** Read the source once more, sentence by
+   sentence, and compare it with the pages: every number, name, date and rule
+   stands on a page as the source or an answer says it, every open point of the
+   source is a question or an Issue, and no page says more than its sources. The
+   lint cannot see a wrong number.
+   Run `python3 sys42/method/scripts/metamodel-lint.py`
    and fix every finding on the pages of this run. Run it again until none is
    left, and tell the user about any finding you cannot fix. Then make one
    commit for the capture, the archiving included, subject
    `Capture: <source title> (<SRC-NNN>, <main IDs>)`. The body, if any, lists the
-   pages created or updated and the Issues raised.
+   pages created or updated and the Issues raised. `git status` then shows
+   nothing of this run, the moved source included.
 
 ## Quality bar
 A single capture commonly touches 8–15 pages. If it touched only the source record,
