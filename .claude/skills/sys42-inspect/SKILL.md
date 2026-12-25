@@ -34,16 +34,24 @@ and skip the checks below.
 
 ## Checks
 
+Work through all of them in one run, in this order, and keep the result of each
+for the report. A check is "not run" only when a tool or a file it needs is
+missing. A large wiki or a long list is no reason: read the pages folder by
+folder and go on. Do not end the turn with checks left, and do not commit before
+the last one.
+
 - **Contradictions** — claims that conflict across pages. Open an `ISS-NNN`
   (kind: contradiction) with both sides quoted; do not pick a winner.
 - **Stale claims** — pages a newer source has superseded. Flag and propose update.
 - **Orphans** — pages with no inbound wikilinks; decide link or deprecate.
 - **Domain terms** — apply [[rule.structure-needs-stereotype]] and
   [[rule.one-term-per-meaning]]. Ask before changing a term’s classification.
-  Look for two words for the same thing: a word on any page, role names
-  included, that means the same as a page's title but is neither the title nor
-  an alias ("cart" beside *basket*, "customer" beside *buyer*). Look also for
-  one word with two meanings ("shop" for the website and for the building).
+  Look for two words for the same thing. For each domain term, stakeholder and
+  building block, name the other words people use for it and search
+  `sys42/spec/wiki/` for each, e.g. "cart" for *basket*, "customer" for
+  *buyer*, "order list" for *order overview*. A word that is in use but is
+  neither the title nor an alias is a finding. Look also for one word with two
+  meanings ("shop" for the website and for the building).
   Name every entity that has no relationship from or to another term, and every
   attribute that holds a list of things with fields of their own: it is
   usually a missing term, such as an order item.
@@ -147,7 +155,7 @@ and skip the checks below.
 ## Output
 1. An **inspection report** presented in chat (or filed as a wiki page if lasting).
    It lists every check above by name, each with its findings, "nothing found"
-   or "not run" with the reason.
+   or "not run" with the tool or file that is missing.
 2. New/updated `ISS-NNN` for every finding worth tracking, each with an `owner:`:
    the stakeholder who can decide it. Leave it empty only when the wiki names
    nobody who could, and say so in the report.
