@@ -99,8 +99,12 @@ never block or silently rewrite. The human decides.
   prefers. `sys42/method/` machinery and `sys42/method/anchors/` (method, not domain)
   stay English. The headings and labels of a page are in the project language
   too, also where the template has them in English.
-- **Finish a run.** Do the step you announce in the same turn; stop only for a
-  question to the human or at the end. Before you say that a run is done, run
+- **Finish a run.** Once the human has answered, carry the run through to its
+  commit in the same turn, however many pages it takes. Stop only for a question
+  that the human has to answer. A report that the run is not finished yet is no
+  reason to stop: go on instead. When a script fails, read its message, correct
+  the call and go on. Keep the pages you have written; never remove them because
+  the run is not finished. Before you say that a run is done, run
   `python3 sys42/method/scripts/metamodel-lint.py` and `git status`: no finding
   on the pages of the run, and nothing of it left uncommitted.
 - **Opening round before capture** (Capture was formerly "ingest"): Every capture
