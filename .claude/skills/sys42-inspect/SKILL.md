@@ -93,7 +93,7 @@ the last one.
   adding it; for an open point on an `accepted` page, propose an Issue or
   `review`.
 - **Source drift** — recompute sha256 for each `SRC-NNN` against the file at its
-  `origin:` path, which starts at `sys42/spec/` (archived sources live in
+  `origin:` path, read from `sys42/spec/` or the repository root (archived sources live in
   `sys42/spec/archive/captured/`); mismatch means
   the captured original changed after capture → re-capture. A missing file at `origin:` is itself
   an Issue.
