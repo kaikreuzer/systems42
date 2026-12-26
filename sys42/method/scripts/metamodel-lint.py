@@ -616,7 +616,12 @@ def lint_link_targets(types: dict, relations: dict, model: "mmodel.Metamodel", u
             if rel["name"] == "sources":
                 value = data.get(f["name"])
                 for entry in value if isinstance(value, list) else [value]:
-                    if entry and not _LINK.fullmatch(str(entry).strip()):
+                    if isinstance(entry, list):  # [[X]] without quotes is a list in YAML
+                        while isinstance(entry, list) and len(entry) == 1:
+                            entry = entry[0]
+                        fail(f"{repo_path(path)}: {f['name']} entry {entry} has no quotes; "
+                             f"write \"[[{str(entry).removesuffix('.md')}]]\"")
+                    elif entry and not _LINK.fullmatch(str(entry).strip()):
                         fail(f"{repo_path(path)}: {f['name']} entry {entry} is not a wikilink")
             for stem in linked_pages(data.get(f["name"])):
                 target = type_of.get(stem)
@@ -754,9 +759,13 @@ _OPEN_NUMBER = re.compile(
 
 
 def lint_page_text(path: Path) -> None:
-    """Findings in the text of a wiki page: a Markdown link to a page of this
-    wiki, which leads nowhere on the website, and a measure without its number."""
+    """Findings in the text of a wiki page: the frontmatter written twice, a
+    Markdown link to a page of this wiki, which leads nowhere on the website,
+    and a measure without its number."""
     text = strip_code(path.read_text(encoding="utf-8"))
+    m = _FM.match(text)
+    if m and re.match(r"\s*---\s*\n(?:id|type):", text[m.end():]):
+        fail(f"{repo_path(path)}: the frontmatter stands on the page twice; delete the second block")
     for link in dict.fromkeys(_MARKDOWN_PAGE_LINK.findall(text)):
         fail(f"{repo_path(path)}: Markdown link to {link}; link a page with a wikilink, "
              f"[[{link.rsplit('/', 1)[-1].removesuffix('.md')}]]")

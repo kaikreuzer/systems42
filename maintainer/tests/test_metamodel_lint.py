@@ -738,6 +738,27 @@ def test_page_text_links_pages_by_wikilink_and_names_its_numbers():
     assert "CON-002-ok.md:" not in out, out
 
 
+def test_frontmatter_stands_once_and_sources_are_quoted():
+    wiki = "sys42/spec/wiki/constraints"
+
+    def setup(root):
+        for name in ("CON-001-twice", "CON-002-unquoted", "CON-003-ok"):
+            _page(root, wiki, name, "constraint")
+        page = root / wiki / "CON-001-twice.md"
+        text = page.read_text(encoding="utf-8")
+        page.write_text(text[:text.index("\n---", 3) + 5] + text, encoding="utf-8")
+        page = root / wiki / "CON-002-unquoted.md"
+        text = page.read_text(encoding="utf-8")
+        text = "\n".join(l for l in text.splitlines() if not l.startswith("sources:"))
+        page.write_text(text.replace("---\n", "---\nsources: [ [[SRC-001-x.md]] ]\n", 1) + "\n", encoding="utf-8")
+    r = _lint_copy(setup)
+    assert "Traceback" not in r.stderr, r.stderr
+    out = r.stdout
+    assert "CON-001-twice.md: the frontmatter stands on the page twice" in out, out
+    assert 'CON-002-unquoted.md: sources entry SRC-001-x.md has no quotes; write "[[SRC-001-x]]"' in out, out
+    assert "CON-003-ok" not in out, out
+
+
 def test_a_source_record_keeps_no_empty_section():
     src = "sys42/spec/archive/sources"
 
