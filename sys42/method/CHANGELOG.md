@@ -31,6 +31,9 @@ Unreleased changes sit at the top until the next Starter Kit release.
   actor fields, and so must a building block outside the block that is the
   scope. An existing wiki may show new findings.
 
+- **A guide for readers who know the IIBA requirement types:**
+  `docs/methods/iiba-requirements.md` shows where business, stakeholder,
+  solution and transition requirements go in Systems42.
 - **A resource can be a driver:** `drivers:` of a decision record and a
   solution strategy also takes a `resource` page, such as a budget or the time
   available for maintenance (metamodel 10).
