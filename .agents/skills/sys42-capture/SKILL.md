@@ -176,10 +176,10 @@ between tool calls. Every page you write below is captured **in the project lang
    answer supports goes into a `> [!assumption]` block, or is left out.
 6. **Ask first, then flag.** Every contradiction with existing content, gap,
    ambiguity, untestable quality goal or missing stakeholder is a **question
-   before it is an Issue.** So is a usual topic that neither the source nor the
-   wiki mentions although the system needs an answer, e.g. how long personal
-   data is kept, or what happens when an external system does not respond.
-   Collect them all and put them to the human in a **closing round**:
+   before it is an Issue.** So is every gap you find with the coverage
+   checklists in `sys42/method/anchors/q42.md` and
+   `sys42/method/anchors/req42.md`. Collect them all and put them to the human
+   in a **closing round**:
 
    - **One message, every question that can be asked now.** Number them. Each
      names the page or claim it concerns, lays out the options where there

@@ -47,7 +47,9 @@ Unreleased changes sit at the top until the next Starter Kit release.
 - **Capture compares the pages with the source before the commit,** sentence by
   sentence. It also names what is easily missed: every release, decisions with
   rejected alternatives, budgets and time in R4, few and large building blocks,
-  the goal of a requirement, and usual topics that no source mentions.
+  and the goal of a requirement.
+- **The Q42 anchor has a coverage checklist:** Capture asks about each quality
+  dimension that neither the wiki nor the source mentions.
 - **Resolve gives options and a recommendation,** checks what the answer does to
   the requirement, searches the whole wiki for a replaced value, and keeps the
   original question on the Issue.
