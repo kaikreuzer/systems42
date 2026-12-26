@@ -25,3 +25,4 @@ project, including its budget and fixed project deadlines.
 ## Writing a page
 
 - Title: the limit in a few words, e.g. "Runs offline on a laptop".
+- An available budget, time window or deadline does not belong here, even if it is an upper limit: create a `resource` page for it.
