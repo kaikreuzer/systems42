@@ -32,6 +32,7 @@ available budgets, time windows and fixed project deadlines in R4.
 ## Writing a page
 
 - Title: name the resource, e.g. "Team Alpha" or "Budget for the first half of 2027".
+- One page per amount: a one-off budget, a monthly budget and an hour a week are three pages, each with its own `amount`. Do not list several amounts on one page.
 - Record a known quantity as a numeric `amount` without separators, e.g. `120000`, paired with a `unit`, e.g. `EUR`. A recurring amount has its period in the unit, e.g. `EUR per month`.
 - Record an availability start or end independently in `available`. For a fixed deadline set `kind: time` and `available.until` to the deadline.
 - When quantities or dates are unknown, leave those fields empty and describe what is available in prose.
