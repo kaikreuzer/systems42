@@ -7,6 +7,7 @@ Run from the repository root:
     python3 maintainer/tests/test_metamodel_lint.py
 """
 import re
+import hashlib
 import shutil
 import subprocess
 import sys
@@ -757,6 +758,34 @@ def test_frontmatter_stands_once_and_sources_are_quoted():
     assert "CON-001-twice.md: the frontmatter stands on the page twice" in out, out
     assert 'CON-002-unquoted.md: sources entry SRC-001-x.md has no quotes; write "[[SRC-001-x]]"' in out, out
     assert "CON-003-ok" not in out, out
+
+
+def test_source_records_name_an_unchanged_original():
+    src, captured = "sys42/spec/archive/sources", "sys42/spec/archive/captured"
+    good = hashlib.sha256(b"one\ntwo\n").hexdigest()
+
+    def setup(root):
+        (root / captured).mkdir(parents=True)
+        (root / captured / "a.md").write_bytes(b"one\ntwo\n")
+        (root / captured / "crlf.md").write_bytes(b"one\r\ntwo\r\n")
+        (root / captured / "folder").mkdir()
+        for name, extra in (("SRC-001-ok", f"origin: archive/captured/a.md\nsha256: {good}\n"),
+                            ("SRC-002-ok-crlf", f"origin: sys42/spec/archive/captured/crlf.md\nsha256: {good}\n"),
+                            ("SRC-003-ok-url", "origin: https://example.org/inbox/x.md\nsha256: n/a\n"),
+                            ("SRC-004-ok-folder", "origin: archive/captured/folder/\n"),
+                            ("SRC-005-gone", f"origin: sys42/spec/inbox/a.md\nsha256: {good}\n"),
+                            ("SRC-006-changed", f"origin: archive/captured/a.md\nsha256: {'0' * 64}\n"),
+                            ("SRC-007-broken", 'captured-pages: ["[[CON-001-x, "[[CON-002-x]]"]\n')):
+            _page(root, src, name, "source", extra)
+        (root / src / "interview.md").write_text("The original.\n", encoding="utf-8")
+    r = _lint_copy(setup)
+    assert "Traceback" not in r.stderr, r.stderr
+    out = r.stdout
+    assert "SRC-005-gone.md: origin sys42/spec/inbox/a.md does not exist" in out, out
+    assert "SRC-006-changed.md: the original archive/captured/a.md has changed" in out, out
+    assert "SRC-007-broken.md: YAML error" in out, out
+    assert "interview.md: no source record" in out, out
+    assert "-ok" not in out, out
 
 
 def test_a_source_record_keeps_no_empty_section():

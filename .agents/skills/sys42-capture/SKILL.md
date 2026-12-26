@@ -243,7 +243,8 @@ between tool calls. Every page you write below is captured **in the project lang
    `drivers:` with the goals, use cases, FRs, QRs or constraints named — linked,
    not restated. Building blocks follow [[arc42]] section 5: one page per block,
    `parent:` for the level, `uses:` for dependencies.
-8. **Archive the source.** Move the captured original from the inbox `sys42/spec/inbox/`
+8. **Archive the source.** Never edit the original: answers of the human go into the
+   source record. Move the captured original from the inbox `sys42/spec/inbox/`
    to **`sys42/spec/archive/captured/`** and update the `SRC-NNN` `origin:` to its new path. This keeps
    the inbox to *un-captured* sources only; the file's content (and thus its sha256) is
    unchanged, so drift detection still resolves it via `origin:`. Sources with no file

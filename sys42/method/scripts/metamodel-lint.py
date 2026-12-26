@@ -52,7 +52,10 @@ raises when they drift, so this script diffs them:
   * a relation field names a page only by a wikilink, never by a bare ID;
   * no Markdown link to a page of the wiki, and no measure without its number
     ("under X minutes") on a wiki page;
-  * no empty section and no placeholder in a source record.
+  * the frontmatter of every page is readable and stands there once;
+  * no empty section and no placeholder in a source record, and its folder
+    holds only records; an original in `archive/captured/` exists under
+    `origin:` and has the recorded sha256.
 
 Run from the repo root:  python3 sys42/method/scripts/metamodel-lint.py [--no-targets]
 Exit status 1 on any finding. Requires PyYAML.
@@ -60,6 +63,7 @@ Exit status 1 on any finding. Requires PyYAML.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import math
 import re
 import sys
@@ -774,10 +778,56 @@ def lint_page_text(path: Path) -> None:
              "or say in words that it is open and raise an Issue")
 
 
+def lint_readable_frontmatter() -> None:
+    """Broken YAML hides a page from every other check. This runs last and
+    reports the pages that no other check has parsed."""
+    paths = sorted((SPEC / "wiki").rglob("*.md")) if (SPEC / "wiki").is_dir() else []
+    paths += sorted(SOURCES.glob("*.md")) if SOURCES.is_dir() else []
+    for path in paths:
+        if _FM.match(path.read_text(encoding="utf-8")) and \
+                not any(f.startswith(f"{repo_path(path)}: YAML error") for f in findings):
+            frontmatter(path)
+
+
+_ARCHIVED_ORIGIN = re.compile(r"(?:sys42/)?(?:spec/)?((?:archive/captured|inbox)/.+)")
+
+
+def lint_origin(path: Path) -> None:
+    """A record names the original by a path that exists, and the original is
+    as it was captured. An author, a system or a URL as origin is fine, and so
+    is a folder; line endings do not count, Git may change them."""
+    m = _FM.match(path.read_text(encoding="utf-8"))
+    try:
+        data = (yaml.safe_load(m.group(1)) or {}) if m else {}
+    except (ValueError, yaml.YAMLError):
+        return  # lint_readable_frontmatter reports it
+    origin = str(data.get("origin") or "").strip() if isinstance(data, dict) else ""
+    m = _ARCHIVED_ORIGIN.fullmatch(origin)
+    if not m:
+        return
+    original = SPEC / m[1]
+    if not original.exists():
+        fail(f"{repo_path(path)}: origin {origin} does not exist; the original belongs in "
+             "sys42/spec/archive/captured/, and origin names it there")
+        return
+    expected = str(data.get("sha256") or "").strip().lower()
+    if original.is_file() and re.fullmatch(r"[0-9a-f]{64}", expected):
+        content = original.read_bytes()
+        lf = content.replace(b"\r\n", b"\n")
+        if expected not in {hashlib.sha256(c).hexdigest() for c in (content, lf, lf.replace(b"\n", b"\r\n"))}:
+            fail(f"{repo_path(path)}: the original {origin} has changed since its capture (sha256); "
+                 "never edit an original. Restore it, or capture the new version")
+
+
 def lint_source_records() -> None:
     """A source record keeps no empty section: a round that settled nothing is
-    left out, and one that was skipped still has to be held."""
+    left out, and one that was skipped still has to be held. The folder holds
+    only records, each with an original that is still as captured."""
     for path in sorted(SOURCES.glob("*.md")) if SOURCES.is_dir() else []:
+        if not re.match(r"SRC-\d{3,}", path.name):
+            fail(f"{repo_path(path)}: no source record; an original belongs in sys42/spec/archive/captured/")
+            continue
+        lint_origin(path)
         body = strip_code(mmodel.split(path.read_text(encoding="utf-8"))[1])
         parts = re.split(r"^##\s+(.+?)\s*$", body, flags=re.M)
         for heading, content in zip(parts[1::2], parts[2::2]):
@@ -1289,6 +1339,7 @@ def main() -> int:
         lint_placeholders(path)
         lint_page_text(path)
     lint_source_records()
+    lint_readable_frontmatter()
 
     if findings:
         print(f"metamodel-lint: {len(findings)} finding(s)")
