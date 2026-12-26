@@ -28,6 +28,7 @@ in prose. `uses` links the resources the entry draws on.
 ## Writing a page
 
 - Title: name the deliverable, e.g. "June release". Describe what is delivered in the body.
+- Every release a source names gets an entry, the first one included, or a question to the human.
 - Use `kind: release` and a unique `release-key` for a release, e.g. `"2027-06"`. Keep its key when the title or timing changes. Use `kind: deliverable` for other entries.
 - Quote `target-date` to preserve precision (e.g. `"2027-06-30"`, `"2027-06"`, `"2027-Q3"`, or `"2028"`). Order by the first day of the period, retaining the precision when displaying it. Entries with open timing come last.
 - Each `targets` item has `to`, a wikilink to the requirement or building block. A release assigns a whole FR at a level its stereotype declares directly implementable, or a separately implementable slice. For a Cockburn use case, name `slice: main` for its main flow or `slice: 1a` for a directly numbered extension. Use one item per slice.

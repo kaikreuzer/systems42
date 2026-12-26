@@ -112,19 +112,9 @@ between tool calls. Every page you write below is captured **in the project lang
    for the same thing ("cart" for *basket*), ask which word applies and put the
    other one into `aliases:`.
 
-   Easily missed:
-   - **Every release** the source names gets a roadmap entry, the first one
-     included, or a question.
-   - **A decision** the source gives with its rejected alternatives is a
-     candidate for a decision record. Check the three tests of the
-     **Decisions** convention, and ask when unsure.
-   - **Money, time and deadlines** that are available are resources (R4), one
-     page per amount. Write a recurring amount with its period, e.g.
-     `unit: EUR per month`. A rule that narrows the solution is a constraint.
-   - **Building blocks:** few and large on level 1. A part deserves its own
-     page when it is important, surprising, risky, complex or volatile. If the
-     source lists more parts, ask whether to group them.
-   - **`goal:`** of every functional requirement: propose the goal it serves.
+   The type page says what belongs on a page of the type and what deserves one.
+   Read it before you decide, above all for resource and constraint,
+   decision-record, roadmap-entry and building-block.
 5. **Write / update pages.** Create every new page with
    `python3 sys42/method/scripts/new-page.py <type> --title "…" [--stereotype <s>] [--level <l>] [--parent <ID>]…`;
    never assemble one by hand. For a functional requirement, decide its

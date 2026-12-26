@@ -45,9 +45,10 @@ Unreleased changes sit at the top until the next Starter Kit release.
   every check with its result or "not run", and its Issues name an owner.
 ### Changed
 - **Capture compares the pages with the source before the commit,** sentence by
-  sentence. It also names what is easily missed: every release, decisions with
-  rejected alternatives, budgets and time in R4, few and large building blocks,
-  and the goal of a requirement.
+  sentence.
+- **Type pages say more about what deserves a page:** every release a source
+  names, decisions with rejected alternatives, few and large building blocks,
+  the goal of a requirement, and how to write a recurring amount.
 - **The Q42 anchor has a coverage checklist:** Capture asks about each quality
   dimension that neither the wiki nor the source mentions.
 - **Resolve gives options and a recommendation,** checks what the answer does to

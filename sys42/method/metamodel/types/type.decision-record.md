@@ -33,7 +33,7 @@ records are the arc42 section 9 slice; both kinds live in commons section C6.
 
 - Title: the decision, as an active statement, e.g. "Diagrams use PlantUML or Mermaid".
 
-A decision record passes all three tests in [[MADR]]: cross-cutting, expensive to reverse, a real choice among named alternatives. A standing rule or wanted capability is a requirement (FR, QR, CON) instead; a field addition, rename or naming convention is a CHANGELOG.md entry. When unsure, ask the human.
+A decision record passes all three tests in [[MADR]]: cross-cutting, expensive to reverse, a real choice among named alternatives. A standing rule or wanted capability is a requirement (FR, QR, CON) instead; a field addition, rename or naming convention is a CHANGELOG.md entry. When unsure, ask the human. A decision that a source gives with its rejected alternatives is a candidate.
 
 - `related:` `[[FR-...]]`, `[[QR-...]]`, `[[CON-...]]`, `[[DT-...]]`, other `[[DR-...]]`
 - `aliases:` former IDs, e.g. ADR-0012

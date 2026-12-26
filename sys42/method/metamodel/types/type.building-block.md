@@ -33,7 +33,7 @@ use case, or an actor of a use case whose scope lies elsewhere.
 
 - Title: the block's name as the team says it, e.g. "Capture pipeline".
 
-One page per building block. The white box (children + their `uses:` arrows) is projected by the dashboard from the children's `parent:` — never draw it here. Prefer relevance over completeness.
+One page per building block. The white box (children + their `uses:` arrows) is projected by the dashboard from the children's `parent:` — never draw it here. Prefer relevance over completeness: few and large blocks on level 1. A part deserves its own page when it is important, surprising, risky, complex or volatile. If a source lists more parts, ask the human whether to group them.
 
 - `related:` `[[DT-...]]` the domain terms this block implements, `[[ISS-...]]`
 - `drivers:` `[[GOAL-...]]`, `[[FR-...]]`, `[[QR-...]]`, `[[CON-...]]` this block answers
