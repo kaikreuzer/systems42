@@ -523,8 +523,8 @@ def lint_translations() -> None:
                 check_translations(f"{where} section {section.get('id')}", section.get("translations"))
 
 
-def lint_unique_ids() -> None:
-    """Two pages must never share an ID (ISS-017). Branches that number in
+def lint_unique_ids(types: dict) -> None:
+    """An ID has its type's prefix, and two pages must never share one (ISS-017). Branches that number in
     parallel can take the same `TYPE-NNN` under different slugs, and Git
     reports no conflict for that."""
     paths = sorted((SPEC / "wiki").rglob("*.md")) if (SPEC / "wiki").is_dir() else []
@@ -541,6 +541,12 @@ def lint_unique_ids() -> None:
         page_id = str(data.get("id") or "").strip() if isinstance(data, dict) else ""
         if not page_id:
             continue
+        # domain terms and diagrams have their own, stricter check
+        spec = types.get(str(data.get("type"))) or {}
+        if spec.get("prefix") and spec["name"] not in ("domain-term", "diagram") \
+                and page_id.rsplit("-", 1)[0] != spec["prefix"]:
+            fail(f"{repo_path(path)}: ID {page_id} must use the prefix {spec['prefix']}; "
+                 "create the page with new-page.py")
         if page_id in seen:
             fail(f"{repo_path(path)}: duplicate ID {page_id}, also {repo_path(seen[page_id])}")
         else:
@@ -1190,7 +1196,7 @@ def main() -> int:
     if roadmap.TYPE in types:
         lint_roadmap(model)
 
-    lint_unique_ids()
+    lint_unique_ids(types)
     lint_translations()
     lint_old_names()
     lint_citations()

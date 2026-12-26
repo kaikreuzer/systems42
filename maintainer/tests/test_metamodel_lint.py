@@ -567,6 +567,19 @@ def test_two_pages_never_share_an_id():
 
 
 
+def test_an_id_has_the_prefix_of_its_type():
+    def setup(root):
+        _fr(root, "FR-001-ok", "stereotype: agile\nlevel: story\n")
+        folder = root / "sys42" / "spec" / "wiki" / "external-interfaces"
+        folder.mkdir(parents=True)
+        for stem in ("EXT-001-payment", "EIF-002-ok"):
+            (folder / f"{stem}.md").write_text(
+                f"---\nid: {stem[:7]}\ntype: external-interface\ntitle: x\n---\n", encoding="utf-8")
+    out = _lint_copy(setup).stdout
+    assert "EXT-001-payment.md: ID EXT-001 must use the prefix EIF" in out, out
+    assert "EIF-002-ok.md: ID" not in out and "FR-001-ok.md: ID" not in out, out
+
+
 def test_translations_map_language_codes_to_text():
     """meta#143: the title in other languages, keyed by ISO 639-1 code."""
     def setup(root):
@@ -1190,6 +1203,7 @@ if __name__ == "__main__":
     test_roadmap_accepts_disjoint_slices_and_whole_custom_requirements()
     test_roadmap_reports_overlap_and_invalid_release_targets()
     test_two_pages_never_share_an_id()
+    test_an_id_has_the_prefix_of_its_type()
     test_translations_map_language_codes_to_text()
     test_wiki_yaml_names_the_project_language()
     test_metamodel_translations_are_checked_too()

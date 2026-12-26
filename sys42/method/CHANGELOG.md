@@ -31,14 +31,15 @@ Unreleased changes sit at the top until the next Starter Kit release.
   actor fields, and so must a building block outside the block that is the
   scope. An existing wiki may show new findings.
 
-- **The lint finds nine more mistakes** that a page made by an agent often has:
+- **The lint finds ten more mistakes** that a page made by an agent often has:
   a bare ID instead of a wikilink in a relation field (`goal: [GOAL-002]`), with
   the links to write; a Markdown link to a wiki page; a measure without its
   number ("in under X minutes"); an empty section or a placeholder left in a
   source record; the frontmatter written twice; a link in `sources:` without
   quotes; frontmatter that cannot be read; an original in the folder of the
   source records; an original that is missing under `origin:` or changed since
-  its capture. An existing wiki may show new findings.
+  its capture; an ID without the prefix of its type. An existing wiki may show
+  new findings.
 - **Inspect checks more:** two words for the same thing, terms without any
   relationship, `state: current` in a wiki where nothing is built, budgets that
   stand only on a constraint, and requirements without a goal. Its report lists
