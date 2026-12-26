@@ -15,7 +15,7 @@ fields:
   - {name: decision-makers, kind: list, doc: "optional: who decided"}
   - {name: consulted, kind: list, doc: "optional: whose advice was sought"}
   - {name: informed, kind: list, doc: "optional: who was told"}
-  - {name: drivers, kind: link-list, relation: drivers, doc: "the requirements this decision rests on (MADR Decision Drivers, linked)"}
+  - {name: drivers, kind: link-list, relation: drivers, doc: "the requirements and resources this decision rests on (MADR Decision Drivers, linked)"}
   - {name: amends, kind: link-list, relation: amends}
   - {name: superseded-by, kind: link-list, relation: superseded-by, doc: "set together with status: deprecated"}
 anchors: [MADR]
@@ -42,6 +42,6 @@ A decision record passes all three tests in [[MADR]]: cross-cutting, expensive t
 - `decision-makers:` optional: names of the people who decided ([[MADR]])
 - `consulted:` optional: names of the people whose advice was sought
 - `informed:` optional: names of the people who were told
-- `drivers:` `[[GOAL-...]]`, `[[FR-...]]`, `[[QR-...]]`, `[[CON-...]]` this decision rests on
+- `drivers:` `[[GOAL-...]]`, `[[FR-...]]`, `[[QR-...]]`, `[[CON-...]]`, `[[RES-...]]` this decision rests on, e.g. the hour a week available for maintenance
 - `amends:` `[[DR-...]]` whose points this record changes
 - `superseded-by:` `[[DR-...]]` successor; set together with status: deprecated

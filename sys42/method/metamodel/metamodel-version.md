@@ -20,7 +20,8 @@ has no project files to rebuild, such as an added type, is empty.
 - 10 (2026-12-23): the actors and the scope of a use case are fields a view can
   read. `scope-building-block:` is now `use-case-scope:`, `primary-actor:` also
   takes an external interface or a building block, and the optional
-  `supporting-actors:` lists the other actors. Adds the `use-case-diagram`
+  `supporting-actors:` lists the other actors. `drivers:` of a decision record
+  and a solution strategy also takes a resource. Adds the `use-case-diagram`
   projection and the rule `use-case-actor-outside-scope`. **Breaking:** migrate
   with the step `9-to-10`, through `install.py update` or, for a project
   without an installed kit, `install.py migrate`.

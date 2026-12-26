@@ -580,6 +580,21 @@ def test_an_id_has_the_prefix_of_its_type():
     assert "EIF-002-ok.md: ID" not in out and "FR-001-ok.md: ID" not in out, out
 
 
+def test_a_resource_drives_a_decision_but_not_a_building_block():
+    def setup(root):
+        for folder, stem, head in (
+                ("resources", "RES-001-hour", "type: resource\nkind: time\n"),
+                ("decisions", "DR-001-sqlite", 'type: decision-record\ndrivers: ["[[RES-001-hour]]"]\n'),
+                ("solution-strategy", "SOL-001-shop", 'type: solution-strategy\ndrivers: ["[[RES-001-hour]]"]\n'),
+                ("building-blocks", "BB-001-shop", 'type: building-block\ndrivers: ["[[RES-001-hour]]"]\n')):
+            path = root / "sys42" / "spec" / "wiki" / folder / f"{stem}.md"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(f"---\nid: {stem.rsplit('-', 1)[0]}\ntitle: x\n{head}---\n", encoding="utf-8")
+    out = _lint_copy(setup).stdout
+    assert "BB-001-shop.md: drivers links RES-001-hour (resource)" in out, out
+    assert "DR-001-sqlite.md: drivers" not in out and "SOL-001-shop.md: drivers" not in out, out
+
+
 def test_translations_map_language_codes_to_text():
     """meta#143: the title in other languages, keyed by ISO 639-1 code."""
     def setup(root):
@@ -1204,6 +1219,7 @@ if __name__ == "__main__":
     test_roadmap_reports_overlap_and_invalid_release_targets()
     test_two_pages_never_share_an_id()
     test_an_id_has_the_prefix_of_its_type()
+    test_a_resource_drives_a_decision_but_not_a_building_block()
     test_translations_map_language_codes_to_text()
     test_wiki_yaml_names_the_project_language()
     test_metamodel_translations_are_checked_too()

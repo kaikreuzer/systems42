@@ -31,6 +31,9 @@ Unreleased changes sit at the top until the next Starter Kit release.
   actor fields, and so must a building block outside the block that is the
   scope. An existing wiki may show new findings.
 
+- **A resource can be a driver:** `drivers:` of a decision record and a
+  solution strategy also takes a `resource` page, such as a budget or the time
+  available for maintenance (metamodel 10).
 - **The lint finds ten more mistakes** that a page made by an agent often has:
   a bare ID instead of a wikilink in a relation field (`goal: [GOAL-002]`), with
   the links to write; a Markdown link to a wiki page; a measure without its

@@ -14,5 +14,5 @@ output: list
 # Projection: addressed by
 
 The inverse of [[relation.drivers]] on a goal, use case, functional requirement,
-quality requirement or constraint: which decisions, building blocks, solution strategies and crosscutting
+quality requirement, constraint or resource: which decisions, building blocks, solution strategies and crosscutting
 concepts answer it.
