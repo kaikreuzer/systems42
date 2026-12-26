@@ -278,21 +278,21 @@ def test_use_case_implemented_only_with_its_refining_stories():
     uc = ("stereotype: use-case\nlevel: sea\nprimary-actor: \"[[STK-001-x]]\"\n"
           "use-case-scope: \"[[BB-001-x]]\"\n")
     def setup(root):
-        _fr(root, "UC-001-done", uc + "delivery: implemented\n" + ok)
-        _fr(root, "FR-001-story-done", "stereotype: agile\nlevel: story\nparent: [\"[[UC-001-done]]\"]\n"
+        _fr(root, "FR-101-done", uc + "delivery: implemented\n" + ok)
+        _fr(root, "FR-001-story-done", "stereotype: agile\nlevel: story\nparent: [\"[[FR-101-done]]\"]\n"
                                       "delivery: implemented\n" + ok)
-        _fr(root, "UC-002-claims-done", uc + "delivery: implemented\n" + ok)
-        _fr(root, "FR-002-story-unchecked", "stereotype: agile\nlevel: story\nparent: [\"[[UC-002-claims-done]]\"]\n")
-        _fr(root, "FR-003-feature-empty", "stereotype: agile\nlevel: feature\nparent: [\"[[UC-002-claims-done]]\"]\n")
-        _fr(root, "UC-003-partial", uc + "delivery: partial\n" + ok)
-        _fr(root, "FR-004-story-open", "stereotype: agile\nlevel: story\nparent: [\"[[UC-003-partial]]\"]\n")
+        _fr(root, "FR-102-claims-done", uc + "delivery: implemented\n" + ok)
+        _fr(root, "FR-002-story-unchecked", "stereotype: agile\nlevel: story\nparent: [\"[[FR-102-claims-done]]\"]\n")
+        _fr(root, "FR-003-feature-empty", "stereotype: agile\nlevel: feature\nparent: [\"[[FR-102-claims-done]]\"]\n")
+        _fr(root, "FR-103-partial", uc + "delivery: partial\n" + ok)
+        _fr(root, "FR-004-story-open", "stereotype: agile\nlevel: story\nparent: [\"[[FR-103-partial]]\"]\n")
     r = _lint_copy(setup)
     assert "Traceback" not in r.stderr, r.stderr
     out = r.stdout
-    assert "UC-001-done" not in out, out
-    assert "UC-002-claims-done.md: delivery implemented, but refining story FR-002-story-unchecked is without delivery" in out, out
-    assert "UC-002-claims-done.md: delivery implemented, but refining FR-003-feature-empty has no stories" in out, out
-    assert "UC-003-partial" not in out, out
+    assert "FR-101-done" not in out, out
+    assert "FR-102-claims-done.md: delivery implemented, but refining story FR-002-story-unchecked is without delivery" in out, out
+    assert "FR-102-claims-done.md: delivery implemented, but refining FR-003-feature-empty has no stories" in out, out
+    assert "FR-103-partial" not in out, out
 
 
 def test_use_case_delivery_ignores_withdrawn_stories_and_resolves_path_links():
@@ -300,22 +300,22 @@ def test_use_case_delivery_ignores_withdrawn_stories_and_resolves_path_links():
     uc = ("stereotype: use-case\nlevel: sea\nprimary-actor: \"[[STK-001-x]]\"\n"
           "use-case-scope: \"[[BB-001-x]]\"\n")
     def setup(root):
-        _fr(root, "UC-001-done", uc + "delivery: implemented\n" + ok)
-        _fr(root, "FR-001-story-done", "stereotype: agile\nlevel: story\nparent: [\"[[UC-001-done]]\"]\n"
+        _fr(root, "FR-101-done", uc + "delivery: implemented\n" + ok)
+        _fr(root, "FR-001-story-done", "stereotype: agile\nlevel: story\nparent: [\"[[FR-101-done]]\"]\n"
                                       "delivery: implemented\n" + ok)
         _fr(root, "FR-002-story-withdrawn", "stereotype: agile\nlevel: story\nstatus: deprecated\n"
-                                          "parent: [\"[[UC-001-done]]\"]\ndelivery: removed\n" + ok)
-        _fr(root, "UC-003-live-removed", uc + "delivery: implemented\n" + ok)
+                                          "parent: [\"[[FR-101-done]]\"]\ndelivery: removed\n" + ok)
+        _fr(root, "FR-103-live-removed", uc + "delivery: implemented\n" + ok)
         _fr(root, "FR-004-story-removed-but-valid", "stereotype: agile\nlevel: story\nstatus: accepted\n"
-                                                    "parent: [\"[[UC-003-live-removed]]\"]\ndelivery: removed\n" + ok)
-        _fr(root, "UC-002-pathy", uc + "delivery: implemented\n" + ok)
+                                                    "parent: [\"[[FR-103-live-removed]]\"]\ndelivery: removed\n" + ok)
+        _fr(root, "FR-102-pathy", uc + "delivery: implemented\n" + ok)
         _fr(root, "FR-003-story-unchecked", "stereotype: agile\nlevel: story\n"
-                                           "parent: [\"[[sys42/spec/wiki/functional-requirements/UC-002-pathy|x]]\"]\n")
+                                           "parent: [\"[[sys42/spec/wiki/functional-requirements/FR-102-pathy|x]]\"]\n")
     r = _lint_copy(setup)
     assert "Traceback" not in r.stderr, r.stderr
-    assert "UC-001-done" not in r.stdout, r.stdout
-    assert "UC-003-live-removed.md: delivery implemented, but refining story FR-004-story-removed-but-valid is removed" in r.stdout, r.stdout
-    assert "UC-002-pathy.md: delivery implemented, but refining story FR-003-story-unchecked" in r.stdout, r.stdout
+    assert "FR-101-done" not in r.stdout, r.stdout
+    assert "FR-103-live-removed.md: delivery implemented, but refining story FR-004-story-removed-but-valid is removed" in r.stdout, r.stdout
+    assert "FR-102-pathy.md: delivery implemented, but refining story FR-003-story-unchecked" in r.stdout, r.stdout
 
 
 
