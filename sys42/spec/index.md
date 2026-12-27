@@ -87,7 +87,7 @@ every capture (the `sys42-capture` skill, step 7).
 - [FR-002](wiki/functional-requirements/FR-002-multi-format-source-capture.md) — Capture a source in the format it arrives in (feature, Must; text Must, graphics/slides Should, audio Could).
 - [FR-003](wiki/functional-requirements/FR-003-configurable-requirements-hierarchy.md) — Structure requirements as a hierarchy in the team's vocabulary (feature, Must; the stereotype supplies levels; parent graph may skip levels; DR-038 records the selected model).
 - [FR-004](wiki/functional-requirements/FR-004-choose-the-hierarchy-vocabulary-per-project.md) — Choose project stereotype (story, Must; default Agile, explicit per-FR override allowed; parent FR-003).
-- [FR-005](wiki/functional-requirements/FR-005-link-a-requirement-to-a-building-block.md) — Link requirements and Building Blocks through distinct `concerns` and `drives` relations (story, Must; parents FR-003 and FR-006; no delivery recorded yet).
+- [FR-005](wiki/functional-requirements/FR-005-link-a-requirement-to-a-building-block.md) — Link a requirement to the building blocks that implement it, through `implemented-by:` on the requirement (story, Must; parents FR-003 and FR-006; no delivery recorded yet).
 - [FR-006](wiki/functional-requirements/FR-006-architecture-documentation-arc42.md) — Document the architecture with arc42: content types and schema (feature, Must).
 - [FR-007](wiki/functional-requirements/FR-007-record-the-level-1-building-block-view.md) — Record the level-1 building block view (story, Must, implemented; parent FR-006).
 - [FR-008](wiki/functional-requirements/FR-008-use-architecture-information-in-code-generation-and-planning.md) — Use architecture information in code generation and planning (story, Could; parent FR-006).
@@ -111,7 +111,7 @@ every capture (the `sys42-capture` skill, step 7).
 - [FR-029](wiki/functional-requirements/FR-029-implement-requirements.md) — Implement requirements (feature, Should; approved, traceable implementation loop).
 - [FR-030](wiki/functional-requirements/FR-030-approve-and-build-a-requirement-slice.md) — Approve and build a requirement slice (story, Should; parent FR-029).
 - [FR-031](wiki/functional-requirements/FR-031-track-requirement-delivery.md) — Track requirement delivery (story, Should; active Git baseline preserved through drift; use-case delivery checks refining stories; parent FR-029).
-- [FR-032](wiki/functional-requirements/FR-032-detect-requirement-drift.md) — Detect requirement drift (story, Should; Inspect marks changed pages outdated, but not for a moved folder in a link; parent FR-029).
+- [FR-032](wiki/functional-requirements/FR-032-detect-requirement-drift.md) — Detect requirement drift (story, Should; Inspect marks changed pages outdated, but not for a moved folder in a link or a rename by a migration step; parent FR-029).
 - [FR-033](wiki/functional-requirements/FR-033-warn-on-changes-to-delivered-requirements.md) — Warn on changes to delivered requirements (story, Should; Capture and Resolve; parent FR-029).
 - [FR-035](wiki/functional-requirements/FR-035-recover-requirements-and-architecture-from-existing-code.md) — Recover requirements and architecture from existing code (feature, Should; the Recover loop; goals GOAL-004, GOAL-006).
 - [FR-036](wiki/functional-requirements/FR-036-recover-a-scope-into-a-recovery-report.md) — Recover a scope into a recovery report (story, Should; level 1 by default, one level deeper for a named element; abstractions, evidence labels, observed checks, cited IDs; parent FR-035).
@@ -178,7 +178,7 @@ every capture (the `sys42-capture` skill, step 7).
 - [RDM-001](wiki/roadmap/RDM-001-first-starter-kit-release.md) — First Starter Kit release, Systems42 `v0.8.0` with metamodel 9 (DR-055): four installation routes and tested dashboard startup, after the release candidate `v0.8.0-rc.1`.
 - [RDM-002](wiki/roadmap/RDM-002-starter-kit-update.md) — Starter Kit update: `update` and migration steps, shipped with the first release `v0.8.0`.
 - [RDM-003](wiki/roadmap/RDM-003-inbox-and-archive-layout.md) — Inbox and archive layout: metamodel 9 with one migration step; comes before RDM-001.
-- [RDM-004](wiki/roadmap/RDM-004-systems42-v0-9-0.md) — Systems42 `v0.9.0` with metamodel 10: actor and scope fields of use cases, the use case diagram, and the unreleased changes since `v0.8.0`.
+- [RDM-004](wiki/roadmap/RDM-004-systems42-v0-9-0.md) — Systems42 `v0.9.0` with metamodel 11: actor and scope fields of use cases, the use case diagram, `implemented-by:`, and the unreleased changes since `v0.8.0`.
 
 ## Building blocks
 
@@ -244,6 +244,7 @@ Former ADRs keep their number (ADR-NNNN → DR-NNN, see DR-034); gaps are record
 - [DR-054](wiki/decisions/DR-054-the-inbox-holds-pending-sources-the-archive-holds-captured-o.md) — `inbox/` replaces `raw/`; captured originals and source records move to `archive/`; amends DR-006, DR-008, DR-049 and DR-024. Accepted.
 - [DR-055](wiki/decisions/DR-055-systems42-uses-semantic-versioning-the-metamodel-counts-revi.md) — Systems42 uses semantic versioning, and the metamodel version is a whole number that counts revisions (0.8, then 9). First stable release `v0.8.0`, 1.0 planned for early January 2027. Accepted.
 - [DR-056](wiki/decisions/DR-056-the-method-is-under-cc-by-sa-4-0-a-project-s-own-content-is.md) — The method and our own wikis are under CC BY-SA 4.0, code under MIT; a project's own content carries no conditions. Accepted.
+- [DR-057](wiki/decisions/DR-057-one-link-implemented-by-connects-a-requirement-and-a-buildin.md) — One link, `implemented-by:` on the requirement, connects a requirement and a building block; `drivers:` of a block keeps quality requirements and constraints. Amends DR-036. draft.
 
 ## Issues
 
@@ -264,7 +265,7 @@ Former ADRs keep their number (ADR-NNNN → DR-NNN, see DR-034); gaps are record
 - [ISS-022](wiki/issues/ISS-022-rename-the-clarify-loop-to-resolve.md) — Should the Clarify loop be renamed to Resolve? resolved 2026-12-01 (option 1, renamed to Resolve; meta#75).
 - [ISS-023](wiki/issues/ISS-023-no-goal-for-maintainers-evolving-the-method.md) — Which goal does evolving the method serve? Resolved 2026-12-02: FR-040 is an enabler (`lane: platform`).
 - [ISS-025](wiki/issues/ISS-025-should-recover-s-report-also-wait-for-approval-before-it-ent.md) — Should Recover's report also wait for approval before it enters the inbox? Open; until decided it is an exception.
-- [ISS-026](wiki/issues/ISS-026-do-we-need-both-links-between-requirements-and-building-bloc.md) — Do we need both links between requirements and building blocks? Open.
+- [ISS-026](wiki/issues/ISS-026-do-we-need-both-links-between-requirements-and-building-bloc.md) — Do we need both links between requirements and building blocks? Resolved: one link, `implemented-by:` (DR-057).
 
 ## Sources
 
@@ -308,3 +309,4 @@ Former ADRs keep their number (ADR-NNNN → DR-NNN, see DR-034); gaps are record
 - [SRC-059](archive/sources/SRC-059-license-what-applies-to-a-project-that-installs-the-starter.md) — License: what applies to a project that installs the Starter Kit, GitHub issue #226 with comments. Origin: `archive/captured/license-what-applies-to-a-project-that-installs-the-starter-kit.md`.
 - [SRC-060](archive/sources/SRC-060-delivery-py-marks-a-requirement-outdated-when-only-a-link-s.md) — delivery.py marks a requirement outdated when only a link's folder changed, GitHub issue #241. Origin: `archive/captured/delivery-check-ignores-a-moved-folder.md`.
 - [SRC-061](archive/sources/SRC-061-use-case-diagram-as-a-projection.md) — Use case diagram as a projection, GitHub issue systems42-dashboard#228 with a proposal. Origin: `archive/captured/use-case-diagram-projection.md`.
+- [SRC-062](archive/sources/SRC-062-one-relation-implemented-by-between-requirement-and-building.md) — One relation implemented-by between requirement and building block, a note on GitHub issue #105. Origin: `archive/captured/implemented-by.md`.

@@ -2,18 +2,18 @@
 id: ISS-026
 type: issue
 title: Do we need both links between requirements and building blocks
-status: open
+status: resolved
 created: 2026-12-12
-updated: 2026-12-23
-sources: ["[[SRC-053-start-implement-from-a-roadmap-entry-or-building-block]]"]
-related: ["[[FR-059-start-implement-from-a-roadmap-entry-or-building-block]]", "[[FR-005-link-a-requirement-to-a-building-block]]", "[[DT-006-building-block]]", "[[BB-006-loop-skills]]"]
+updated: 2026-12-27
+sources: ["[[SRC-053-start-implement-from-a-roadmap-entry-or-building-block]]", "[[SRC-062-one-relation-implemented-by-between-requirement-and-building]]"]
+related: ["[[FR-059-start-implement-from-a-roadmap-entry-or-building-block]]", "[[FR-005-link-a-requirement-to-a-building-block]]", "[[DT-006-building-block]]", "[[BB-006-loop-skills]]", "[[DR-057-one-link-implemented-by-connects-a-requirement-and-a-buildin]]"]
 tags: [issue]
 severity: minor
 kind: question
 category: requirements
 raised-by: agent
 owner:
-resolved: null
+resolved: 2026-12-27
 ---
 
 # Do we need both links between requirements and building blocks
@@ -33,4 +33,4 @@ In practice the two are not kept in step. For functional requirements, this wiki
 2. Keep both and let Inspect report a pair that has only one of them. The human decides for each whether the other is missing.
 3. Keep one link for functional requirements and project the other direction. This gives up the difference between assignment and rationale and changes FR-005.
 
-**Resolution.**
+**Resolution.** Option 3. One link, `implemented-by:` on the requirement, replaces the first two, so nothing has to be mirrored. The building block shows the other direction as a projection. `use-case-scope:` stays a field of its own ([[DR-057-one-link-implemented-by-connects-a-requirement-and-a-buildin|DR-057]], [[SRC-062-one-relation-implemented-by-between-requirement-and-building#Closing round|decision]]).
