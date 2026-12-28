@@ -4,7 +4,7 @@ type: decision-record
 title: One link, implemented-by, connects a requirement and a building block
 status: draft
 created: 2026-12-27
-updated: 2026-12-27
+updated: 2026-12-28
 sources: ["[[SRC-062-one-relation-implemented-by-between-requirement-and-building]]"]
 related: ["[[DT-006-building-block]]", "[[DT-010-scope-building-block]]", "[[ISS-026-do-we-need-both-links-between-requirements-and-building-bloc]]"]
 tags: [decision-record]
@@ -42,7 +42,15 @@ Two links connect a functional requirement and a [[DT-006-building-block|buildin
 
 ## Decision Outcome
 
-Chosen option: **3**, because the assignment is made where the requirement is written, and one link cannot fall out of step with itself.
+Chosen option: **3**. One link cannot fall out of step with itself, and the requirement is the better place for it:
+
+- Building blocks are few and long-lived, while requirements keep arriving. A new requirement usually meets a building block that exists.
+- The list stays short. In this wiki and the dashboard's, a requirement names at most 3 building blocks, while one building block has 25 requirements. Stored there, every new requirement would change that page, and parallel branches would collide on it.
+- The delivery check compares the page of the requirement, so it notices a changed assignment.
+
+A building block that is created later is added to the requirements it implements.
+
+The rules:
 
 - `implemented-by:` on a functional requirement names the building blocks that implement it or are to implement it. It replaces `building-blocks:` and the relation `concerns`. It says nothing about the delivery status.
 - The inverse, `implements`, is a projection on the page of the building block and is never stored.
@@ -64,6 +72,7 @@ The step `10-to-11` changes each project once:
 
 - Good: one place to maintain, and a missing link is a gap.
 - Bad: a building block no longer names a goal. The way from a block to a goal leads through the requirements it implements.
+- Bad: a requirement names a part of the solution. A building block added later changes the requirement's page, and if the requirement is already implemented, a human confirms its delivery again.
 - Bad: every project with building blocks migrates, and dashboards have to read the new field.
 
 ### Confirmation
@@ -74,4 +83,4 @@ The metamodel check rejects a functional requirement or a goal in the `drivers:`
 
 - **Option 1:** no migration, but two links that drift apart, and a reader of a block has to collect from both.
 - **Option 2:** gaps become visible, at the price of keeping every pair twice.
-- **Option 4:** reads well on the block, but Capture would have to change a second page for each requirement.
+- **Option 4:** follows the order of work where the architecture comes after the requirements, and keeps the requirement free of the solution. But the list on a building block grows with every requirement, Capture would have to change a second page each time, and the delivery check would miss a changed assignment.
