@@ -32,6 +32,9 @@ Unreleased changes sit at the top until the next Starter Kit release.
   scope. An existing wiki may show new findings.
 
 ### Changed
+- **The default branch can have any name.** The commit policy and the Implement
+  skill mean the repository's default branch, for example `master` or `trunk`,
+  and an agent creates no `main` branch to follow them.
 - **The rules for writing a page reach the agent when it needs them.**
   `new-page.py` prints them from the type and stereotype page, and the lint
   names these pages below its findings. The rules on use case actors and
