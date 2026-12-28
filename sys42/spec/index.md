@@ -145,6 +145,7 @@ every capture (the `sys42-capture` skill, step 7).
 - [FR-067](wiki/functional-requirements/FR-067-lint-sends-an-outdated-project-to-update.md) — Lint sends an outdated project to `update` instead of explaining each renamed field, folder or setting (story, Should; parent FR-040).
 - [FR-068](wiki/functional-requirements/FR-068-name-the-actors-and-the-scope-of-a-use-case-in-fields.md) — Name the actors and the scope of a use case in fields: `supporting-actors:`, wider `primary-actor:`, and `use-case-scope:` in place of `scope-building-block:` (story, Should; parent FR-023).
 - [FR-069](wiki/functional-requirements/FR-069-see-who-uses-a-system-and-for-what-in-a-use-case-diagram.md) — See who uses a system, and for what, in a use case diagram computed per scope (story, Should; parent FR-023).
+- [FR-070](wiki/functional-requirements/FR-070-see-all-requirements-in-one-map.md) — See all functional requirements, whatever their stereotype, in one map arranged by parents and release (story, Should; parent FR-003).
 - [FR-065](wiki/functional-requirements/FR-065-start-the-dashboard-tested-with-the-starter-kit.md) — Start the configured dashboard and update it independently to the newest compatible release (story, Must; parent FR-010).
 
 ## Quality requirements
@@ -178,7 +179,7 @@ every capture (the `sys42-capture` skill, step 7).
 - [RDM-001](wiki/roadmap/RDM-001-first-starter-kit-release.md) — First Starter Kit release, Systems42 `v0.8.0` with metamodel 9 (DR-055): four installation routes and tested dashboard startup, after the release candidate `v0.8.0-rc.1`.
 - [RDM-002](wiki/roadmap/RDM-002-starter-kit-update.md) — Starter Kit update: `update` and migration steps, shipped with the first release `v0.8.0`.
 - [RDM-003](wiki/roadmap/RDM-003-inbox-and-archive-layout.md) — Inbox and archive layout: metamodel 9 with one migration step; comes before RDM-001.
-- [RDM-004](wiki/roadmap/RDM-004-systems42-v0-9-0.md) — Systems42 `v0.9.0` with metamodel 11: actor and scope fields of use cases, the use case diagram, `implemented-by:`, and the unreleased changes since `v0.8.0`.
+- [RDM-004](wiki/roadmap/RDM-004-systems42-v0-9-0.md) — Systems42 `v0.9.0` with metamodel 11: actor and scope fields of use cases, the use case diagram, `implemented-by:`, the requirements map, and the unreleased changes since `v0.8.0`.
 
 ## Building blocks
 
@@ -310,3 +311,4 @@ Former ADRs keep their number (ADR-NNNN → DR-NNN, see DR-034); gaps are record
 - [SRC-060](archive/sources/SRC-060-delivery-py-marks-a-requirement-outdated-when-only-a-link-s.md) — delivery.py marks a requirement outdated when only a link's folder changed, GitHub issue #241. Origin: `archive/captured/delivery-check-ignores-a-moved-folder.md`.
 - [SRC-061](archive/sources/SRC-061-use-case-diagram-as-a-projection.md) — Use case diagram as a projection, GitHub issue systems42-dashboard#228 with a proposal. Origin: `archive/captured/use-case-diagram-projection.md`.
 - [SRC-062](archive/sources/SRC-062-one-relation-implemented-by-between-requirement-and-building.md) — One relation implemented-by between requirement and building block, a note on GitHub issue #105. Origin: `archive/captured/implemented-by.md`.
+- [SRC-063](archive/sources/SRC-063-requirements-map-for-all-functional-requirements.md) — Requirements map for all functional requirements, a note on GitHub issue #43. Origin: `archive/captured/requirements-map.md`.
