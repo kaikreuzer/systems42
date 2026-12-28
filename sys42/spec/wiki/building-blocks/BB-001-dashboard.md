@@ -9,7 +9,7 @@ sources: ["[[SRC-014-dashboard-building-block]]", "[[SRC-007-team-meeting-2026-1
 related: ["[[DT-006-building-block]]", "[[DT-007-building-block-level]]", "[[DT-010-scope-building-block]]"]
 tags: [building-block]
 parent: "[[CTX-001-systems42-scope]]"
-drivers: ["[[FR-010-requirements-dashboard]]"]
+drivers: []
 decisions: []
 uses: []
 location:

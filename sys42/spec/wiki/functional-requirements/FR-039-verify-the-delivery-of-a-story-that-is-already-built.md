@@ -11,7 +11,7 @@ tags: [functional-requirement]
 stereotype: agile
 level: story
 parent: ["[[FR-029-implement-requirements]]"]
-building-blocks: []
+implemented-by: []
 priority: Should
 lane: backbone
 order:

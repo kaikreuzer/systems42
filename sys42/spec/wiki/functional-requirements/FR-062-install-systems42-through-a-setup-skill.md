@@ -11,7 +11,7 @@ tags: [functional-requirement]
 stereotype: agile
 level: story
 parent: ["[[FR-050-install-systems42-into-a-repository]]"]
-building-blocks: ["[[BB-008-starter-kit-release-builder-and-installer]]"]
+implemented-by: ["[[BB-008-starter-kit-release-builder-and-installer]]"]
 priority: Must
 lane: backbone
 order:
