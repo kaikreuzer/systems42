@@ -4,7 +4,7 @@ type: decision-record
 title: Model functional requirements through notation-specific levels
 status: accepted
 created: 2026-10-27
-updated: 2026-12-03
+updated: 2026-12-28
 sources: ["[[SRC-012-functional-requirement-level-and-notation]]", "[[SRC-014-dashboard-building-block]]", "[[SRC-015-dashboard-scope-and-traceability-review]]"]
 related: ["[[FR-003-configurable-requirements-hierarchy]]", "[[FR-005-link-a-requirement-to-a-building-block]]", "[[FR-023-requirements-schemas]]", "[[DT-013-requirement-stereotype]]", "[[ISS-019-use-cases-folder-redundant]]"]
 tags: [decision-record]
@@ -51,7 +51,7 @@ context for a whole-system use case. The alternative was to require an
 additional whole-system building-block page solely as a scope target. Reusing
 the context keeps one system boundary and supports the chosen direct placement
 of [[BB-001-dashboard|Dashboard]] under [[CTX-001-systems42-scope]]. Component
-use cases still scope to a building block; the `building-blocks:` assignment
+use cases still scope to a building block; the `implemented-by:` assignment
 continues to target building blocks only.
 
 **Amendment (2026-10-29): Agile features and stories under a use case.**
@@ -83,7 +83,14 @@ below each use-case parent and may skip a level
 Decided by Peter Gerstbach on 2026-12-08, after a design review of the FR-019
 plan; no source note in `raw/`.
 
-Rules that follow from this are requirements, not part of this decision: the choice of notation per project, building block and requirement and the custom notation files in [[FR-023-requirements-schemas|FR-023]] and [[FR-019-inherit-the-stereotype-from-the-parent-requirement|FR-019]], the levels per project in [[FR-003-configurable-requirements-hierarchy|FR-003]] and [[FR-004-choose-the-hierarchy-vocabulary-per-project|FR-004]], and the assignment of requirements to building blocks (`concerns`) next to the building blocks' `drivers:` in [[FR-005-link-a-requirement-to-a-building-block|FR-005]].
+**Amendment: one map for all stereotypes.** The Agile projection that showed a
+use case as a root beside the epics is replaced by one
+[[projection.requirements-map|requirements map]] of all functional
+requirements. Its columns follow from `parent:` alone, so it compares no level
+of one stereotype with a level of another
+([[FR-070-see-all-requirements-in-one-map|FR-070]]).
+
+Rules that follow from this are requirements, not part of this decision: the choice of notation per project, building block and requirement and the custom notation files in [[FR-023-requirements-schemas|FR-023]] and [[FR-019-inherit-the-stereotype-from-the-parent-requirement|FR-019]], the levels per project in [[FR-003-configurable-requirements-hierarchy|FR-003]] and [[FR-004-choose-the-hierarchy-vocabulary-per-project|FR-004]], and the assignment of requirements to building blocks (`implemented-by:`) in [[FR-005-link-a-requirement-to-a-building-block|FR-005]].
 
 ### Consequences
 
