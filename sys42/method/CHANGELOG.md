@@ -40,8 +40,29 @@ Unreleased changes sit at the top until the next Starter Kit release.
   **Breaking:** `update` renames the field in every use case with the step
   `9-to-10` and lists what it leaves to you. In a project without an installed
   kit, run `install.py migrate` before you sync; `sync` refuses a project that
-  still has the old field. The new name counts as a content change, so
-  `delivery.py` marks an implemented use case as outdated until you confirm it.
+  still has the old field. An implemented use case keeps its delivery status.
+- **One link connects a requirement and a building block (metamodel 11).**
+  **Breaking:** `building-blocks:` on a functional requirement is now
+  `implemented-by:`. It names the building blocks that implement the
+  requirement or are to implement it. `drivers:` on a building block takes only
+  quality requirements and constraints; the lint reports a requirement or goal
+  there. The page of the building block lists its requirements as a projection
+  (DR-057). `update` merges both links with the step `10-to-11`, removes goals
+  that a requirement of the same building block names, and lists what it leaves
+  to you. In a project without an installed kit, run `install.py migrate`
+  before you sync.
+- **The story map is now the requirements map (metamodel 11).** **Breaking** for
+  tools that read `projection.story-map`: `projection.requirements-map` shows
+  all functional requirements in one map, whatever their stereotype. Columns
+  follow from `parent:`, rows from the roadmap entries of kind `release`. A
+  requirement with nothing below it stays visible as "not broken down yet".
+  `update` rewrites links to the old name.
+- **A rename by a migration no longer makes a requirement outdated.**
+  `delivery.py` compares renamed fields and links to renamed metamodel files
+  under their new names. Where a step adds a building block to an implemented
+  requirement, you confirm it once.
+- **Implement starts from `implemented-by:` and `use-case-scope:`.** From a
+  building block, `candidates.py` no longer reads `drivers:`.
 - **A released migration step can be corrected when a later step cannot help**
   (DR-053): it stops your update, or it destroys content that a later step
   cannot restore. A patch release can then fix it. A later step fixes every
