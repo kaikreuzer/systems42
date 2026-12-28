@@ -321,7 +321,7 @@ level: sea
 parent: []
 building-blocks: ["[[BB-001-cart]]"]
 """) + """
-See [[projection.story-map|the map]], [concerns](../../../method/metamodel/relations/relation.concerns.md#x)
+See [[projection.story-map|the map]], [[relations/relation.concerns.md|short]], [concerns](../../../method/metamodel/relations/relation.concerns.md#x)
 and [old](https://example.org/method/metamodel/relations/relation.concerns.md).
 """
 
@@ -334,7 +334,8 @@ and [old](https://example.org/method/metamodel/relations/relation.concerns.md).
         step(v.root, "10-to-11.py")
         new = page.read_text(encoding="utf-8")
         for part in ('"use-case-scope": "[[CTX-001-shop]]"', 'implemented-by: ["[[BB-001-cart]]"]',
-                     "[[projection.requirements-map|the map]]", "relations/relation.implemented-by.md#x)",
+                     "[[projection.requirements-map|the map]]", "[[relations/relation.implemented-by.md|short]]",
+                     "relations/relation.implemented-by.md#x)",
                      "example.org/method/metamodel/relations/relation.concerns.md"):
             assert part in new, new
         out = v.check("--dry-run")
@@ -419,6 +420,8 @@ if __name__ == "__main__":
     test_retired_release_field_is_no_drift_but_requirement_edits_are()
     test_a_moved_folder_in_a_link_is_no_drift()
     test_the_metamodel_9_migration_is_no_drift()
+    test_renamed_fields_and_metamodel_links_are_no_drift()
+    test_a_building_block_added_by_the_migration_is_drift()
     test_links_of_a_moved_page_are_no_drift()
     test_outdated_without_drift_is_reported_and_not_restored()
     print("ALL PASSED")

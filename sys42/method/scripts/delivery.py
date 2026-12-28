@@ -150,7 +150,7 @@ def without_link_folders(text: str, page: str) -> str:
             in_spec = not path.startswith(("sys42/method/", "sys42/custom/"))
         if path.startswith(METAMODEL):
             return posixpath.join(posixpath.dirname(path), current_file(posixpath.basename(path)))
-        return posixpath.basename(path) if in_spec else path
+        return current_file(posixpath.basename(path)) if in_spec else path
 
     return WIKILINK_TARGET.sub(wikilink, MD_TARGET.sub(markdown, text))
 

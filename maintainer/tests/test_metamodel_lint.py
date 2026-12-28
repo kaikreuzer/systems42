@@ -1115,6 +1115,7 @@ if __name__ == "__main__":
     test_a_use_case_sits_below_each_use_case_parent()
     test_actor_fields_take_three_types()
     test_a_use_case_has_one_primary_actor_and_one_scope()
+    test_a_building_block_names_no_requirement_or_goal_in_drivers()
     test_an_actor_linked_in_a_step_is_in_a_field()
     test_a_building_block_actor_stands_outside_the_scope()
     test_stories_under_an_epic_under_a_use_case_count()

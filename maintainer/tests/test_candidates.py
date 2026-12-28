@@ -49,7 +49,7 @@ def vault(root):
     fr(root, "FR-008")  # named only by drivers: of BB-001, which metamodel 11 no longer reads
     fr(root, "FR-009", delivery="removed", implemented_by=link("BB-001"))
     fr(root, "FR-010", "feature", implemented_by=link("BB-002"))
-    fr(root, "FR-011", implemented_by=link("BB-003"))
+    fr(root, "FR-011", implemented_by=link("building-blocks/BB-003.md"))
     fr(root, "FR-012", "sea", "use-case", body=USE_CASE)
     fr(root, "FR-013", "fish", "use-case", body=USE_CASE, parent=link("FR-012"))
     fr(root, "FR-014", "sea", "use-case", body=USE_CASE)
@@ -129,6 +129,11 @@ def test_block_reads_both_links_and_the_blocks_below(root):
     assert "[slice" not in got["Open"]["FR-007"]
     assert set(got["Not proposed"]) == {"FR-009"}
     assert set(got["Nothing to implement below"]) == {"FR-010"}
+
+
+@_vault
+def test_a_link_with_folder_and_md_counts(root):
+    assert set(sections(run(root, "BB-003").stdout)["Open"]) == {"FR-011"}
 
 
 @_vault
