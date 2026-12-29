@@ -32,6 +32,8 @@ Resolve an open Issue with the human and update the affected requirements.
 5. Resolve the Issue (`resolved` or `wontfix`) only when the answer is applied.
    Keep its question and both sides as they were, and add the decision under
    **Resolution**.
+   If the answer settles only a part, set `in-progress` instead and say on the
+   Issue what is settled and what is left.
    If the decision changes functional-requirement content, Inspect's
    `delivery.py` check marks any checked implementation `outdated`.
 6. Run `python3 sys42/method/scripts/metamodel-lint.py`, fix every finding on
