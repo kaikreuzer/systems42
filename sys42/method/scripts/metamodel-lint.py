@@ -830,7 +830,11 @@ def lint_origin(path: Path) -> None:
              "sys42/spec/archive/captured/, and origin names it there")
         return
     expected = str(data.get("sha256") or "").strip().lower()
-    if original.is_file() and re.fullmatch(r"[0-9a-f]{64}", expected):
+    if original.is_file():
+        if not re.fullmatch(r"[0-9a-f]{64}", expected):
+            fail(f"{repo_path(path)}: sha256 is missing or malformed, so no check sees a change of {origin}; "
+                 "record the output of `shasum -a 256`")
+            return
         content = original.read_bytes()
         versions = [content]
         if b"\0" not in content:  # text

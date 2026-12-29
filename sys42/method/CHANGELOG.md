@@ -24,9 +24,9 @@ Unreleased changes sit at the top until the next Starter Kit release.
   the links to write; a Markdown link to a wiki page; a measure without its
   number ("in under X minutes"); an empty section or a placeholder left in a
   source record; the frontmatter written twice; a link in `sources:` without
-  quotes; frontmatter that cannot be read; an original in the folder of the
+  quotes; frontmatter that is missing or cannot be read; an original in the folder of the
   source records; an original that is missing under `origin:` or changed since
-  its capture; an ID without the prefix of its type. An existing wiki may show
+  its capture, or has no sha256; an ID without the prefix of its type. An existing wiki may show
   new findings.
 - **Inspect checks more:** two words for the same thing, terms without any
   relationship, `state: current` in a wiki where nothing is built, budgets that

@@ -816,6 +816,8 @@ def test_source_records_name_an_unchanged_original():
         _page(root, src, "SRC-008-up", "source", f"origin: archive/captured/../../../../secret.md\nsha256: {'a' * 64}\n")
         _page(root, src, "SRC-009-symlink", "source", f"origin: archive/captured/link.md\nsha256: {'a' * 64}\n")
         _page(root, src, "SRC-010-binary", "source", f"origin: archive/captured/a.bin\nsha256: {binary}\n")
+        _page(root, src, "SRC-013-empty", "source", "origin: archive/captured/a.md\nsha256:\n")
+        _page(root, src, "SRC-014-short", "source", "origin: archive/captured/a.md\nsha256: abc123\n")
         (root / src / "SRC-011-none.md").write_text("Only text.\n", encoding="utf-8")
         (root / src / "SRC-012-open.md").write_text("---\nid: SRC-012\ntype: source\n\nText.\n", encoding="utf-8")
     r = _lint_copy(setup)
@@ -829,6 +831,8 @@ def test_source_records_name_an_unchanged_original():
         assert f"{name}.md: origin" in out and "leads out of the archive" in out, out
         assert f"{name}.md: the original" not in out, out
     assert "SRC-010-binary.md: the original archive/captured/a.bin has changed" in out, out
+    for name in ("SRC-013-empty", "SRC-014-short"):
+        assert f"{name}.md: sha256 is missing or malformed" in out, out
     for name in ("SRC-011-none", "SRC-012-open"):
         assert out.count(f"{name}.md: no frontmatter") == 1, out
     assert "-ok" not in out, out
