@@ -11,7 +11,7 @@ related: ["[[DT-002-starter-kit]]", "[[STK-001-business-analysts]]", "[[STK-007-
 tags: [functional-requirement]
 stereotype: agile
 level: feature
-building-blocks: ["[[BB-001-dashboard]]"]
+implemented-by: ["[[BB-001-dashboard]]"]
 parent: []
 priority: Must
 lane: display

@@ -9,7 +9,7 @@ sources: ["[[SRC-042-requirements-for-types-and-templates]]", "[[SRC-055-starter
 related: ["[[DT-002-starter-kit]]", "[[BB-008-starter-kit-release-builder-and-installer]]"]
 tags: [building-block]
 parent: "[[CTX-001-systems42-scope]]"
-drivers: ["[[FR-042-carry-method-changes-into-derived-projects]]", "[[QR-008-safe-evolution-of-derived-projects]]"]
+drivers: ["[[QR-008-safe-evolution-of-derived-projects]]"]
 decisions: ["[[DR-044-types-and-stereotypes-hold-the-rules-templates-hold-only-the-page]]"]
 uses: ["[[BB-002-metamodel]]"]
 location: sys42/method/scripts/new-project.sh

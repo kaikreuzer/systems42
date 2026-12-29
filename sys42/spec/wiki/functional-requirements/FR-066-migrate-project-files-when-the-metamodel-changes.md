@@ -11,13 +11,13 @@ tags: [functional-requirement]
 stereotype: agile
 level: story
 parent: ["[[FR-040-evolve-the-method]]"]
-building-blocks: ["[[BB-008-starter-kit-release-builder-and-installer]]"]
+implemented-by: ["[[BB-008-starter-kit-release-builder-and-installer]]"]
 priority: Must
 lane: backbone
 order:
 goal: []
 delivery: implemented
-delivery-checked: 2026-12-19T15:14:39+01:00
+delivery-checked: 2026-12-28T13:03:35+01:00
 ---
 
 # Migrate project files when the metamodel changes

@@ -11,7 +11,7 @@ tags: [functional-requirement]
 stereotype: agile
 level: epic
 parent: []
-building-blocks: ["[[BB-002-metamodel]]", "[[BB-003-metamodel-check]]", "[[BB-004-product-export-and-sync]]"]
+implemented-by: ["[[BB-002-metamodel]]", "[[BB-003-metamodel-check]]", "[[BB-004-product-export-and-sync]]"]
 priority: Must
 lane: platform
 order:

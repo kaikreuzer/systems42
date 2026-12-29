@@ -87,7 +87,8 @@ def test_fr_pages_need_stereotype_level_and_filled_required_fields():
             "stereotype: use-case\nlevel: sea\nprimary-actor:\nuse-case-scope: \"[[BB-001-x]]\"\n")
         _fr(root, "FR-003-actor-on-agile", "stereotype: agile\nlevel: story\nprimary-actor: \"[[STK-001-x]]\"\n")
         _fr(root, "FR-004-ok", "stereotype: use-case\nlevel: sea\nprimary-actor: \"[[STK-001-x]]\"\n"
-                               "use-case-scope: \"[[BB-001-x]]\"\nbuilding-blocks: [\"[[BB-002-y]]\"]\n")
+                               "use-case-scope: \"[[BB-001-x]]\"\nimplemented-by: [\"[[BB-002-y]]\"]\n")
+        _fr(root, "FR-007-old-field", "stereotype: agile\nlevel: story\nbuilding-blocks: [\"[[BB-002-y]]\"]\n")
         # `aliases` is an optional universal field: allowed on any page.
         _fr(root, "FR-005-aliases-ok", "stereotype: agile\nlevel: story\naliases: [Old title]\n")
     r = _lint_copy(setup)
@@ -97,6 +98,7 @@ def test_fr_pages_need_stereotype_level_and_filled_required_fields():
     assert "FR-006-old-notation.md: notation is now stereotype (DR-044)" in out, out
     assert "FR-002-empty-actor.md: required field primary-actor is missing or empty" in out, out
     assert "FR-003-actor-on-agile.md: field primary-actor is not declared" in out, out
+    assert "FR-007-old-field.md: field building-blocks is not declared" in out, out
     assert "FR-004-ok" not in out, out
     assert "FR-005-aliases-ok" not in out, out
 
@@ -928,6 +930,24 @@ def test_a_use_case_has_one_primary_actor_and_one_scope():
     assert "FR-007-old-field.md: required field use-case-scope is missing" in out, out
 
 
+def test_a_building_block_names_no_requirement_or_goal_in_drivers():
+    """DR-057: the requirement names the block in implemented-by:; other types keep their drivers:."""
+    def setup(root):
+        wiki = "sys42/spec/wiki/"
+        _fr(root, "FR-001-pay", "stereotype: agile\nlevel: story\nimplemented-by: [\"[[BB-001-shop]]\"]\n")
+        _page(root, wiki + "goals", "GOAL-001-sell", "goal")
+        _page(root, wiki + "quality-requirements", "QR-001-fast", "quality-requirement")
+        _page(root, wiki + "constraints", "CON-001-law", "constraint")
+        drivers = 'drivers: ["[[FR-001-pay]]", "[[GOAL-001-sell]]", "[[QR-001-fast]]", "[[CON-001-law]]"]\n'
+        _page(root, wiki + "building-blocks", "BB-001-shop", "building-block", drivers)
+        _page(root, wiki + "decisions", "DR-001-x", "decision", drivers)
+    r = _lint_copy(setup)
+    assert "Traceback" not in r.stderr, r.stderr
+    found = sorted(re.findall(r"(\S+)\.md: drivers links (\S+)", r.stdout))
+    assert [(Path(p).name, stem) for p, stem in found] == [
+        ("BB-001-shop", "FR-001-pay"), ("BB-001-shop", "GOAL-001-sell")], r.stdout
+
+
 def test_an_actor_linked_in_a_step_is_in_a_field():
     def setup(root):
         for stem in ("STK-001-reader", "STK-002-seller"):
@@ -1095,6 +1115,7 @@ if __name__ == "__main__":
     test_a_use_case_sits_below_each_use_case_parent()
     test_actor_fields_take_three_types()
     test_a_use_case_has_one_primary_actor_and_one_scope()
+    test_a_building_block_names_no_requirement_or_goal_in_drivers()
     test_an_actor_linked_in_a_step_is_in_a_field()
     test_a_building_block_actor_stands_outside_the_scope()
     test_stories_under_an_epic_under_a_use_case_count()

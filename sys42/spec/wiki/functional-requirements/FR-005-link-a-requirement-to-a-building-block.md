@@ -15,6 +15,8 @@ priority: Must
 lane: backbone
 order:
 goal: ["[[GOAL-004-spec-and-code-in-sync]]", "[[GOAL-006-predictable-change-effort]]"]
+delivery: implemented
+delivery-checked: 2026-12-29T12:44:25+01:00
 ---
 
 # Link a requirement to a building block

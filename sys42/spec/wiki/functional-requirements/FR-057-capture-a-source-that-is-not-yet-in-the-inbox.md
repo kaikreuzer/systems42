@@ -14,7 +14,7 @@ level: sea
 primary-actor: "[[STK-002-requirements-engineers]]"
 use-case-scope: "[[CTX-001-systems42-scope]]"
 parent: []
-building-blocks: ["[[BB-006-loop-skills]]"]
+implemented-by: ["[[BB-006-loop-skills]]"]
 priority: Should
 lane: backbone
 order:

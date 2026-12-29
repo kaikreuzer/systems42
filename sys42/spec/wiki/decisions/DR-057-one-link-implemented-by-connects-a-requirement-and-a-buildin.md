@@ -2,7 +2,7 @@
 id: DR-057
 type: decision-record
 title: One link, implemented-by, connects a requirement and a building block
-status: draft
+status: accepted
 created: 2026-12-27
 updated: 2026-12-28
 sources: ["[[SRC-062-one-relation-implemented-by-between-requirement-and-building]]"]
@@ -55,6 +55,7 @@ The rules:
 - `implemented-by:` on a functional requirement names the building blocks that implement it or are to implement it. It replaces `building-blocks:` and the relation `concerns`. It says nothing about the delivery status.
 - The inverse, `implements`, is a projection on the page of the building block and is never stored.
 - `drivers:` on a building block names only quality requirements and constraints. This changes point 1 of [[DR-036-arc42-building-blocks-and-drivers|DR-036]], and the distinction between assignment and rationale ends for functional requirements. On all other types `drivers:` stays as it is, on decision records with goals and functional requirements.
+  Quality requirements and constraints stay in `drivers:` because they shape how a building block is built. Often no single block fulfils them: decisions, concepts and the solution strategy contribute too. A functional requirement is assigned to the blocks that implement it, so a missing link is a gap. A missing driver is not. A functional requirement that shapes the architecture is named in the `drivers:` of a decision record.
 - `use-case-scope:` stays a field of its own. It names the one system a use case is written for ([[DT-010-scope-building-block]]), which can differ from the blocks that implement it.
 
 [[FR-005-link-a-requirement-to-a-building-block|FR-005]] holds the rules for the link.

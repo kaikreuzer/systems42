@@ -11,13 +11,13 @@ tags: [functional-requirement]
 stereotype: agile
 level: story
 parent: ["[[FR-050-install-systems42-into-a-repository]]"]
-building-blocks: []
+implemented-by: ["[[BB-008-starter-kit-release-builder-and-installer]]"]
 priority: Must
 lane: backbone
 order:
 goal: []
 delivery: implemented
-delivery-checked: 2026-12-21T15:45:44+01:00
+delivery-checked: 2026-12-28T14:58:05+01:00
 ---
 
 # Install Systems42 into an existing repository without changing its files
