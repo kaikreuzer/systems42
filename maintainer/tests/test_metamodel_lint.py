@@ -750,7 +750,8 @@ def test_page_text_links_pages_by_wikilink_and_names_its_numbers():
     bodies = {
         (con, "CON-001-link"): "See [CON-002](../constraints/CON-002-ok.md#Scope).\n",
         (con, "CON-002-ok"): "See [the docs](https://example.org/a.md), [below](#Scope), `[x](y.md)` and\n"
-                             "[[CON-001-link]]. Radiator X 10 minutes away, an X-ray, 5 minutes, 4X%.\n",
+                             "[[CON-001-link]], [the original](../../archive/captured/brief.md), [the guide](../../../../docs/guide.md).\n"
+                             "Radiator X 10 minutes away, an X-ray, 5 minutes, 4X%.\n",
         (qr, "QR-001-open"): "Someone orders in under X minutes, in XX % of the cases.\n",
         (qr, "QR-002-de"): "Die Seite l\u00e4dt in unter X Sekunden.\n",
     }
@@ -804,10 +805,19 @@ def test_source_records_name_an_unchanged_original():
                             ("SRC-003-ok-url", "origin: https://example.org/inbox/x.md\nsha256: n/a\n"),
                             ("SRC-004-ok-folder", "origin: archive/captured/folder/\n"),
                             ("SRC-005-gone", f"origin: sys42/spec/inbox/a.md\nsha256: {good}\n"),
-                            ("SRC-006-changed", f"origin: archive/captured/a.md\nsha256: {'0' * 64}\n"),
+                            ("SRC-006-changed", f"origin: archive/captured/a.md\nsha256: {'a' * 64}\n"),
                             ("SRC-007-broken", 'captured-pages: ["[[CON-001-x, "[[CON-002-x]]"]\n')):
             _page(root, src, name, "source", extra)
         (root / src / "interview.md").write_text("The original.\n", encoding="utf-8")
+        (root / "secret.md").write_bytes(b"outside")
+        (root / captured / "link.md").symlink_to(root / "secret.md")
+        (root / captured / "a.bin").write_bytes(b"\0one\r\n")
+        binary = hashlib.sha256(b"\0one\n").hexdigest()
+        _page(root, src, "SRC-008-up", "source", f"origin: archive/captured/../../../../secret.md\nsha256: {'a' * 64}\n")
+        _page(root, src, "SRC-009-symlink", "source", f"origin: archive/captured/link.md\nsha256: {'a' * 64}\n")
+        _page(root, src, "SRC-010-binary", "source", f"origin: archive/captured/a.bin\nsha256: {binary}\n")
+        (root / src / "SRC-011-none.md").write_text("Only text.\n", encoding="utf-8")
+        (root / src / "SRC-012-open.md").write_text("---\nid: SRC-012\ntype: source\n\nText.\n", encoding="utf-8")
     r = _lint_copy(setup)
     assert "Traceback" not in r.stderr, r.stderr
     out = r.stdout
@@ -815,6 +825,12 @@ def test_source_records_name_an_unchanged_original():
     assert "SRC-006-changed.md: the original archive/captured/a.md has changed" in out, out
     assert "SRC-007-broken.md: YAML error" in out, out
     assert "interview.md: no source record" in out, out
+    for name in ("SRC-008-up", "SRC-009-symlink"):
+        assert f"{name}.md: origin" in out and "leads out of the archive" in out, out
+        assert f"{name}.md: the original" not in out, out
+    assert "SRC-010-binary.md: the original archive/captured/a.bin has changed" in out, out
+    for name in ("SRC-011-none", "SRC-012-open"):
+        assert out.count(f"{name}.md: no frontmatter") == 1, out
     assert "-ok" not in out, out
 
 
@@ -825,7 +841,9 @@ def test_a_source_record_keeps_no_empty_section():
         for name, body in (("SRC-001-empty", "One line.\n\n## Closing round\n\n## Decisions in the opening round\n- x\n"),
                            ("SRC-002-placeholder", "One line.\n\n## Closing round\n1. {question} \u2192 {answer}\n"),
                            ("SRC-003-ok", "One line.\n\n## Closing round\n1. Who? \u2192 Georg\n"),
-                           ("SRC-004-left-out", "One line.\n")):
+                           ("SRC-004-left-out", "One line.\n"),
+                           ("SRC-005-code", "One line.\n\n## Closing round\n`make test {x}`\n\n"
+                                            "## Decisions in the opening round\n```\nrun\n```\n")):
             _page(root, src, name, "source")
             with (root / src / f"{name}.md").open("a", encoding="utf-8") as f:
                 f.write("\n" + body)
@@ -834,7 +852,7 @@ def test_a_source_record_keeps_no_empty_section():
     out = r.stdout
     assert 'SRC-001-empty.md: section "Closing round" is empty' in out, out
     assert "SRC-002-placeholder.md: template placeholder {question}" in out, out
-    assert "SRC-003-ok" not in out and "SRC-004-left-out" not in out, out
+    assert "SRC-003-ok" not in out and "SRC-004-left-out" not in out and "SRC-005" not in out, out
 
 
 def test_any_in_a_pairing_allows_every_type():
@@ -1215,53 +1233,8 @@ def test_findings_name_the_page_with_the_rules():
 
 
 if __name__ == "__main__":
-    test_findings_name_the_page_with_the_rules()
-    test_metamodel_lint_passes()
-    test_broken_input_is_a_finding_not_a_crash()
-    test_fr_pages_need_stereotype_level_and_filled_required_fields()
-    test_custom_stereotype_with_level_scoped_anchors()
-    test_a_project_stereotype_needs_its_template()
-    test_templates_hold_only_the_page()
-    test_stereotype_declarations_agree()
-    test_links_to_old_metamodel_names_are_flagged()
-    test_notations_left_in_an_old_folder_are_flagged()
-    test_domain_terms_enforce_the_structure_contract()
-    test_delivery_states_per_stereotype_and_strict_timestamps()
-    test_use_case_implemented_only_with_its_refining_stories()
-    test_use_case_delivery_ignores_withdrawn_stories_and_resolves_path_links()
-    test_diagram_pages_hold_one_block_in_their_syntax()
-    test_shipped_metamodel_pages_cite_no_decisions_or_requirements()
-    test_keys_from_before_metamodel_0_6_are_findings()
-    test_quality_requirements_name_q42_dimensions()
-    test_resource_pages_accept_budget_deadline_team_and_unquantified_funding()
-    test_resource_pages_reject_invalid_fields_and_member_links()
-    test_roadmap_accepts_disjoint_slices_and_whole_custom_requirements()
-    test_roadmap_reports_overlap_and_invalid_release_targets()
-    test_two_pages_never_share_an_id()
-    test_an_id_has_the_prefix_of_its_type()
-    test_a_resource_drives_a_decision_but_not_a_building_block()
-    test_translations_map_language_codes_to_text()
-    test_wiki_yaml_names_the_project_language()
-    test_metamodel_translations_are_checked_too()
-    test_code_in_a_template_is_no_placeholder()
-    test_a_link_points_at_a_type_its_relation_allows()
-    test_a_template_placeholder_left_on_a_page_is_flagged()
-    test_a_relation_names_a_page_only_by_wikilink()
-    test_page_text_links_pages_by_wikilink_and_names_its_numbers()
-    test_a_source_record_keeps_no_empty_section()
-    test_any_in_a_pairing_allows_every_type()
-    test_a_broken_link_and_a_plain_value_are_no_target_findings()
-    test_a_page_cites_only_stable_targets()
-    test_a_structured_list_is_checked_at_from_and_to()
-    test_a_stereotypes_link_field_is_checked()
-    test_domain_term_links_stay_with_the_stricter_domain_term_check()
-    test_a_relation_without_an_edge_from_the_type_is_one_finding()
-    test_no_targets_skips_the_target_check()
-    test_a_use_case_sits_below_each_use_case_parent()
-    test_actor_fields_take_three_types()
-    test_a_use_case_has_one_primary_actor_and_one_scope()
-    test_a_building_block_names_no_requirement_or_goal_in_drivers()
-    test_an_actor_linked_in_a_step_is_in_a_field()
-    test_a_building_block_actor_stands_outside_the_scope()
-    test_stories_under_an_epic_under_a_use_case_count()
+    # Every test of this file: a list kept by hand missed four of them.
+    for name, test in list(globals().items()):
+        if name.startswith("test_"):
+            test()
     print("ALL PASSED")

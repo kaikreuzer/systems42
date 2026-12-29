@@ -652,16 +652,19 @@ _CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")  # CommonMark: a run
 _CODE_SPAN_LINES = re.compile(r"(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\n).)*?(?<!`)\1(?!`)", re.S)
 
 
-def strip_code(text: str) -> str:
-    """`text` without fenced blocks and code spans, which hold literal text."""
+def strip_code(text: str, mark: str = "") -> str:
+    """`text` without fenced blocks and code spans, which hold literal text.
+    A `mark` stands in for each, for a check that asks if there is any text."""
     out, in_fence = [], False
     for line in text.splitlines():
         if _FENCE.match(line.strip()):
             in_fence = not in_fence
+            if mark:
+                out.append(mark)
             continue
         if not in_fence:
             out.append(line)
-    return _CODE_SPAN_LINES.sub("", "\n".join(out))
+    return _CODE_SPAN_LINES.sub(mark, "\n".join(out))
 
 
 def lint_old_names() -> None:
@@ -760,7 +763,7 @@ def lint_placeholders(path: Path) -> None:
              "replace it with content or drop it")
 
 
-# A Markdown link to a page of the vault. A wiki page is linked with a wikilink.
+# A Markdown link to a Markdown file; only a link to a page of this wiki is a finding.
 _MARKDOWN_PAGE_LINK = re.compile(r"\]\((?!\w[\w+.-]*:|#)([^()\s]+\.md)(?:#[^()\s]*)?\)")
 # A measure whose number is still open, e.g. "in under X minutes".
 _OPEN_NUMBER = re.compile(
@@ -768,40 +771,45 @@ _OPEN_NUMBER = re.compile(
     r"|months?|years?|euros?|EUR|Millisekunden?|Sekunden?|Minuten?|Stunden?|Tagen?|Wochen?|Monaten?|Jahren?)\b)")
 
 
-def lint_page_text(path: Path) -> None:
+def lint_page_text(path: Path, pages: set[str]) -> None:
     """Findings in the text of a wiki page: the frontmatter written twice, a
     Markdown link to a page of this wiki, which leads nowhere on the website,
-    and a measure without its number."""
+    and a measure without its number. `pages` are the names of all pages: a
+    link to an original or a document of the repository is fine."""
     text = strip_code(path.read_text(encoding="utf-8"))
     m = _FM.match(text)
     if m and re.match(r"\s*---\s*\n(?:id|type):", text[m.end():]):
         fail(f"{repo_path(path)}: the frontmatter stands on the page twice; delete the second block")
     for link in dict.fromkeys(_MARKDOWN_PAGE_LINK.findall(text)):
-        fail(f"{repo_path(path)}: Markdown link to {link}; link a page with a wikilink, "
-             f"[[{link.rsplit('/', 1)[-1].removesuffix('.md')}]]")
+        name = link.rsplit("/", 1)[-1].removesuffix(".md")
+        if name in pages and "archive/captured/" not in link:
+            fail(f"{repo_path(path)}: Markdown link to {link}; link a page with a wikilink, [[{name}]]")
     for m in dict.fromkeys(m[0] for m in _OPEN_NUMBER.finditer(text)):
         fail(f"{repo_path(path)}: \"{m}\" has no number yet; ask the human for it, "
              "or say in words that it is open and raise an Issue")
 
 
 def lint_readable_frontmatter() -> None:
-    """Broken YAML hides a page from every other check. This runs last and
-    reports the pages that no other check has parsed."""
+    """Broken or missing frontmatter hides a page from every other check. This
+    runs last and reports the pages that no other check has parsed."""
     paths = sorted((SPEC / "wiki").rglob("*.md")) if (SPEC / "wiki").is_dir() else []
     paths += sorted(SOURCES.glob("*.md")) if SOURCES.is_dir() else []
     for path in paths:
-        if _FM.match(path.read_text(encoding="utf-8")) and \
-                not any(f.startswith(f"{repo_path(path)}: YAML error") for f in findings):
+        where = repo_path(path)
+        if path.parent == SOURCES and not _RECORD_NAME.match(path.name):
+            continue  # lint_source_records reports it
+        if not any(f.startswith((f"{where}: YAML error", f"{where}: no frontmatter")) for f in findings):
             frontmatter(path)
 
 
+_RECORD_NAME = re.compile(r"SRC-\d{3,}")
 _ARCHIVED_ORIGIN = re.compile(r"(?:sys42/)?(?:spec/)?((?:archive/captured|inbox)/.+)")
 
 
 def lint_origin(path: Path) -> None:
     """A record names the original by a path that exists, and the original is
     as it was captured. An author, a system or a URL as origin is fine, and so
-    is a folder; line endings do not count, Git may change them."""
+    is a folder; the line endings of a text do not count, Git may change them."""
     m = _FM.match(path.read_text(encoding="utf-8"))
     try:
         data = (yaml.safe_load(m.group(1)) or {}) if m else {}
@@ -812,6 +820,11 @@ def lint_origin(path: Path) -> None:
     if not m:
         return
     original = SPEC / m[1]
+    folder = SPEC / ("inbox" if m[1].startswith("inbox") else "archive/captured")
+    if not original.resolve().is_relative_to(folder.resolve()):
+        fail(f"{repo_path(path)}: origin {origin} leads out of the archive; the original belongs in "
+             "sys42/spec/archive/captured/, and origin names it there")
+        return
     if not original.exists():
         fail(f"{repo_path(path)}: origin {origin} does not exist; the original belongs in "
              "sys42/spec/archive/captured/, and origin names it there")
@@ -819,8 +832,11 @@ def lint_origin(path: Path) -> None:
     expected = str(data.get("sha256") or "").strip().lower()
     if original.is_file() and re.fullmatch(r"[0-9a-f]{64}", expected):
         content = original.read_bytes()
-        lf = content.replace(b"\r\n", b"\n")
-        if expected not in {hashlib.sha256(c).hexdigest() for c in (content, lf, lf.replace(b"\n", b"\r\n"))}:
+        versions = [content]
+        if b"\0" not in content:  # text
+            lf = content.replace(b"\r\n", b"\n")
+            versions += [lf, lf.replace(b"\n", b"\r\n")]
+        if expected not in {hashlib.sha256(v).hexdigest() for v in versions}:
             fail(f"{repo_path(path)}: the original {origin} has changed since its capture (sha256); "
                  "never edit an original. Restore it, or capture the new version")
 
@@ -830,12 +846,13 @@ def lint_source_records() -> None:
     left out, and one that was skipped still has to be held. The folder holds
     only records, each with an original that is still as captured."""
     for path in sorted(SOURCES.glob("*.md")) if SOURCES.is_dir() else []:
-        if not re.match(r"SRC-\d{3,}", path.name):
+        if not _RECORD_NAME.match(path.name):
             fail(f"{repo_path(path)}: no source record; an original belongs in sys42/spec/archive/captured/")
             continue
         lint_origin(path)
-        body = strip_code(mmodel.split(path.read_text(encoding="utf-8"))[1])
-        parts = re.split(r"^##\s+(.+?)\s*$", body, flags=re.M)
+        raw = mmodel.split(path.read_text(encoding="utf-8"))[1]
+        body = strip_code(raw)
+        parts = re.split(r"^##\s+(.+?)\s*$", strip_code(raw, "code"), flags=re.M)
         for heading, content in zip(parts[1::2], parts[2::2]):
             if not content.strip():
                 fail(f"{repo_path(path)}: section \"{heading}\" is empty; hold the round and record "
@@ -1338,12 +1355,14 @@ def main() -> int:
                 fail(f"{repo_path(path)}:{n}: cites {cited}; a project numbers its own, "
                      "so state the rule or reason in words")
 
-    for path in sorted((SPEC / "wiki").rglob("*.md")) if (SPEC / "wiki").is_dir() else []:
+    wiki_pages = sorted((SPEC / "wiki").rglob("*.md")) if (SPEC / "wiki").is_dir() else []
+    page_names = {p.stem for p in [*wiki_pages, *SOURCES.glob("SRC-*.md")]}
+    for path in wiki_pages:
         text = _CODE_SPAN.sub("", re.sub(r"^(`{3,}|~{3,}).*?^\1", "", path.read_text(encoding="utf-8"), flags=re.M | re.S))
         if re.search(r"\{\{(id|title|date)\}\}", text):
             fail(f"{repo_path(path)}: template variable left on the page")
         lint_placeholders(path)
-        lint_page_text(path)
+        lint_page_text(path, page_names)
     lint_source_records()
     lint_readable_frontmatter()
 
