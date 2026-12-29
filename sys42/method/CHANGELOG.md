@@ -105,11 +105,13 @@ Unreleased changes sit at the top until the next Starter Kit release.
 - **After installing, start a new agent session.** The installer, the
   `sys42-install` and `sys42-new-project` skills and Getting Started say so,
   so that the agent finds the new skills.
-- **New projects start on dashboard 0.33.0.** It reads metamodel 10 and draws
-  the use case diagrams. Its Roadmap page shows a card per entry with how many
-  of its requirements are implemented and what is left. The launcher names the
-  dashboard that already uses the port. In an existing project, run
-  `./sys42/dashboard.sh update` and commit.
+- **New projects start on dashboard 0.35.0.** It reads metamodel 11, draws the
+  use case diagrams and shows all requirements in one map. The page of a
+  building block lists the requirements it implements. Its Roadmap page shows a
+  card per entry with how many of its requirements are implemented and what is
+  left. The launcher names the dashboard that already uses the port, and reads
+  its settings from an optional `.env` in the repository's root. In an existing
+  project, run `./sys42/dashboard.sh update` and commit.
 
 ### Removed
 - **The six bundled Obsidian themes are gone.** The Starter Kit ships none
