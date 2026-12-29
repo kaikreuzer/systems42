@@ -25,8 +25,10 @@ Resolve an open Issue with the human and update the affected requirements.
    rationale where appropriate. Update the diagrams that show a changed page
    (`shows:`) in the same commit, as in step 5 of the `sys42-capture` skill, or ask the human
    when the change to a diagram is unclear. If the answer replaces a value or a
-   word, search all of `sys42/spec/wiki/` for the old one and update every page
-   that still has it, also where it stands inside a sum or a sentence.
+   word, search all of `sys42/spec/wiki/` for the old one. Update each place that
+   states what was decided, also inside a sum or a sentence. Leave the same
+   number or word alone where it means something else, and the question and
+   options on an Issue as they were.
 5. Resolve the Issue (`resolved` or `wontfix`) only when the answer is applied.
    Keep its question and both sides as they were, and add the decision under
    **Resolution**.

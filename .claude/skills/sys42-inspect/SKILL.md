@@ -92,11 +92,12 @@ the last one.
   content of such a note in the page body; for a missing block, propose
   adding it; for an open point on an `accepted` page, propose an Issue or
   `review`.
-- **Source drift** — recompute sha256 for each `SRC-NNN` against the file at its
-  `origin:` path, read from `sys42/spec/` or the repository root (archived sources live in
-  `sys42/spec/archive/captured/`); mismatch means
-  the captured original changed after capture → re-capture. A missing file at `origin:` is itself
-  an Issue.
+- **Source drift** — the lint compares every original in
+  `sys42/spec/archive/captured/` with the sha256 of its `SRC-NNN`; take its
+  findings. Recompute the sha256 yourself only for an `origin:` file elsewhere
+  in the repository; a difference in line endings alone is no drift. A mismatch
+  means the original changed after capture → re-capture. A missing file at
+  `origin:` is itself an Issue.
 - **Requirement delivery drift** — run `python3 sys42/method/scripts/delivery.py`.
   For pages with `delivery: implemented` or `partial`, compare the current FR
   with its latest committed active-delivery baseline while ignoring `delivery`
