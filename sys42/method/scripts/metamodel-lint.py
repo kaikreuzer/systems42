@@ -66,6 +66,7 @@ import argparse
 import hashlib
 import math
 import re
+import subprocess
 import sys
 import unicodedata
 from datetime import date, datetime
@@ -845,6 +846,22 @@ def lint_origin(path: Path) -> None:
                  "never edit an original. Restore it, or capture the new version")
 
 
+def remind_of_final_check() -> None:
+    """Name the final check of Capture while a new source record is not committed.
+
+    The lint cannot judge content. But it runs right before the commit, and a
+    model that read the skill many turns ago forgets the check by then."""
+    try:
+        status = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all", "--", str(SOURCES)],
+                                capture_output=True, text=True, cwd=ROOT)
+    except OSError:
+        return
+    if status.returncode == 0 and any(line[:2] in ("??", "A ", "AM") for line in status.stdout.splitlines()):
+        print("A capture is not committed yet. The lint cannot compare the pages with the original. If you have not\n"
+              "done it, do the final check of the sys42-capture skill now: open the original again and look for what\n"
+              "is missing, changed, invented or was never asked. Report the result, then commit.")
+
+
 def lint_source_records() -> None:
     """A source record keeps no empty section: a round that settled nothing is
     left out, and one that was skipped still has to be held. The folder holds
@@ -1383,6 +1400,7 @@ def main() -> int:
     print(f"metamodel-lint: OK — {len(types)} types, {len(stereotypes)} stereotypes "
           f"({classifications} classification values without a page), {len(relations)} relations, "
           f"{len(sections)} sections, {len(projections)} projections, {len(rules)} rules")
+    remind_of_final_check()
     return 0
 
 

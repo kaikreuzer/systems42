@@ -36,7 +36,8 @@ Unreleased changes sit at the top until the next Starter Kit release.
 ### Changed
 - **Capture ends with a final check** of the pages against the original: what is
   missing, changed, invented or was never asked. The report names what it
-  corrected.
+  corrected. A clean lint reminds of the check while the capture is not
+  committed, because a smaller model forgets it in a long run.
 - **A release may have no targets yet.** It is an outlook until its requirements
   are written. The lint accepts it, and Inspect names it as a hint.
 - **Behaviour of a later release is a requirement or an extension of its own,**

@@ -1228,6 +1228,24 @@ def test_stories_under_an_epic_under_a_use_case_count():
     assert "FR-005-uc-open.md: delivery implemented, but refining story FR-007-story-open is without delivery" in out, out
 
 
+def test_reminds_of_the_final_check_until_the_capture_is_committed():
+    def setup(commit):
+        def run(root):
+            git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.org"]
+            _roadmap_fixtures(root)
+            subprocess.run([*git, "init", "-q"], cwd=root, check=True)
+            _page(root, "sys42/spec/archive/sources", "SRC-001-interview", "source",
+                  "origin: a conversation\nsha256: n/a\n")
+            if commit:
+                subprocess.run([*git, "add", "-A"], cwd=root, check=True)
+                subprocess.run([*git, "commit", "-qm", "x"], cwd=root, check=True)
+        return run
+    reminder = "do the final check of the sys42-capture skill now"
+    pending, done = _lint_copy(setup(False)), _lint_copy(setup(True))
+    assert pending.returncode == 0 and reminder in pending.stdout, pending.stdout + pending.stderr
+    assert done.returncode == 0 and reminder not in done.stdout, done.stdout + done.stderr
+
+
 def test_findings_name_the_page_with_the_rules():
     def setup(root):
         _fr(root, "FR-001-no-actor", "stereotype: use-case\nlevel: sea\nprimary-actor:\nuse-case-scope: \"[[BB-001-x]]\"\n")
