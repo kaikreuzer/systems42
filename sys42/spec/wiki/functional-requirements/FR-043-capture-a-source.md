@@ -4,8 +4,8 @@ type: functional-requirement
 title: Capture a source
 status: draft
 created: 2026-12-04
-updated: 2026-12-23
-sources: ["[[SRC-005-capture-loop-definition]]", "[[SRC-013-implement-loop-definition]]", "[[SRC-052-chained-runs-and-sources-from-outside-the-inbox]]", "[[SRC-054-recovery-report-capture-at-1315203]]"]
+updated: 2026-12-29
+sources: ["[[SRC-005-capture-loop-definition]]", "[[SRC-013-implement-loop-definition]]", "[[SRC-052-chained-runs-and-sources-from-outside-the-inbox]]", "[[SRC-054-recovery-report-capture-at-1315203]]", "[[SRC-064-findings-from-the-shop-example-runs]]"]
 related: ["[[DT-003-capture]]", "[[ACT-001-capture]]"]
 tags: [functional-requirement]
 stereotype: use-case
@@ -82,10 +82,14 @@ A source contributor asks Systems42 to capture a source.
     want to defer.
 11. Systems42 documents both rounds in the source record, applies confirmed
     decisions and files linked Issues for unresolved gaps.
-12. Systems42 checks and corrects the created and updated pages until they
+12. Systems42 compares the created and updated pages with the original. It
+    corrects what is missing, changed or invented and looks for points that
+    were never asked.
+13. Systems42 checks and corrects the created and updated pages until they
     meet the project's required structure and linking rules
     ([[SRC-054-recovery-report-capture-at-1315203#Appendix on checking captured pages|decision note]]).
-13. Systems42 updates the index, archives the original and commits the capture.
+14. Systems42 updates the index, archives the original, commits the capture and
+    reports the result of the comparison.
 
 ## Extensions
 
@@ -121,7 +125,7 @@ A source contributor asks Systems42 to capture a source.
   partial. Systems42 warns that its delivery needs rechecking under
   [[FR-033-warn-on-changes-to-delivered-requirements|FR-033]]. Resume at step 8.
 
-- *8c.* The run is interrupted during steps 8–13, before the capture commit.
+- *8c.* The run is interrupted during steps 8–14, before the capture commit.
 
   1. Systems42 preserves the draft changes.
   2. The contributor asks to resume the run.
@@ -139,6 +143,12 @@ A source contributor asks Systems42 to capture a source.
   3. Systems42 resolves the Issue with the contributor's explicit approval.
      Otherwise the Issue stays open and can be linked to the new evidence.
      Continue step 11 with any remaining decisions.
+- *12a.* The comparison finds a point that was never asked.
+
+  1. Systems42 asks the contributor.
+  2. The contributor answers or defers the question.
+  3. Systems42 records the question and the answer in the source record,
+     applies the answer or files a linked Issue. Resume at step 13.
 
 ## Minimal guarantee
 
@@ -164,6 +174,8 @@ digest. One commit contains the wiki changes, provenance and archive move.
 
 - [[CON-001-human-decides-agent-proposes|CON-001]] governs decisions about
   requirement meaning and Issue resolution.
+- The comparison in step 12 is the model's work. Metamodel lint only reminds of
+  it while a capture is not committed. No script judges the content.
 - Captured pages use the project's specified language.
 - Human effort per captured source follows the target in
   [[GOAL-003-current-spec-at-near-zero-maintenance|GOAL-003]]

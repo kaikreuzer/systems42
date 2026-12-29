@@ -120,7 +120,7 @@ every capture (the `sys42-capture` skill, step 7).
 - [FR-040](wiki/functional-requirements/FR-040-evolve-the-method.md) — Evolve the method (epic, Must, enabler; maintainers change the method and deliver it to derived projects).
 - [FR-041](wiki/functional-requirements/FR-041-check-the-metamodel-for-consistency.md) — Check the metamodel for consistency (story, Must; parent FR-040).
 - [FR-042](wiki/functional-requirements/FR-042-carry-method-changes-into-derived-projects.md) — Carry method changes into derived projects through the maintainer workflows (story, Must; parent FR-040).
-- [FR-043](wiki/functional-requirements/FR-043-capture-a-source.md) — Capture a source (sea-level use case, Must, implemented; source approval, integration, closing round, provenance and archive).
+- [FR-043](wiki/functional-requirements/FR-043-capture-a-source.md) — Capture a source (sea-level use case, Must, implemented; source approval, integration, closing round, comparison with the original, provenance and archive).
 - [FR-044](wiki/functional-requirements/FR-044-record-project-resources-and-teams.md) — Record project resources and teams in R4 (Resources & Teams) (story, Must, implemented; parent FR-045).
 - [FR-045](wiki/functional-requirements/FR-045-requirements-documentation-req42.md) — Requirements documentation (req42) in the same specification as architecture (feature).
 - [FR-046](wiki/functional-requirements/FR-046-apply-project-specific-conventions.md) — Apply project-specific conventions (story, Should; parent FR-040).
@@ -150,15 +150,15 @@ every capture (the `sys42-capture` skill, step 7).
 
 ## Quality requirements
 
-- [QR-001](wiki/quality-requirements/QR-001-model-independence.md) — Model independence (flexible; reference set: 2 frontier models, 1 local LLM). testable: true.
+- [QR-001](wiki/quality-requirements/QR-001-model-independence.md) — Model independence (flexible; reference set: 2 frontier models, 1 local LLM, Mistral 5 Nano). testable: true.
 - [QR-002](wiki/quality-requirements/QR-002-harness-independence.md) — Harness independence (flexible; no step depends on one harness; must pass: Claude Code, Codex, OpenCode). testable: true.
 - [QR-003](wiki/quality-requirements/QR-003-sub-index-navigability.md) — Sub-index navigability (maintainable, usable; ≤ 2 reads from root, ≤ ~100 entries per sub-index). testable: true.
 - [QR-005](wiki/quality-requirements/QR-005-the-brand-is-legible.md) — The brand is legible (usable; text ≥ 4.5:1, logo and favicon strands ≥ 3:1, WCAG 2.2). testable: true.
-- [QR-006](wiki/quality-requirements/QR-006-every-fact-in-one-place.md) — Every fact in one place (maintainable; each fact stated once, forgotten files named). testable: true.
+- [QR-006](wiki/quality-requirements/QR-006-every-fact-in-one-place.md) — Every fact in one place (maintainable; each fact stated once, in the metamodel and the skills, forgotten files named). testable: true.
 - [QR-007](wiki/quality-requirements/QR-007-understandable-for-maintainers.md) — Understandable for maintainers (maintainable; ≤ 2 reads per type). testable: true.
 - [QR-008](wiki/quality-requirements/QR-008-safe-evolution-of-derived-projects.md) — Safe evolution of derived projects (flexible, operable; sync loses no project change, such as its language setting). testable: true.
 - [QR-009](wiki/quality-requirements/QR-009-translatable.md) — Translatable (flexible; stub, to be detailed from meta#65). testable: false.
-- [QR-010](wiki/quality-requirements/QR-010-small-agent-context.md) — Small agent context (efficient, Could; method files < 32,000 tokens for a local 64K model). testable: true.
+- [QR-010](wiki/quality-requirements/QR-010-small-agent-context.md) — Small agent context (efficient, Could; method files < 32,000 tokens for a local model with a 128K window). testable: true.
 - [QR-011](wiki/quality-requirements/QR-011-install-and-bootstrap-on-windows-macos-and-linux.md) — Install and bootstrap on Windows, macOS and Linux through all four routes (flexible, operable; Must). testable: true.
 
 ## Constraints
@@ -267,6 +267,7 @@ Former ADRs keep their number (ADR-NNNN → DR-NNN, see DR-034); gaps are record
 - [ISS-023](wiki/issues/ISS-023-no-goal-for-maintainers-evolving-the-method.md) — Which goal does evolving the method serve? Resolved 2026-12-02: FR-040 is an enabler (`lane: platform`).
 - [ISS-025](wiki/issues/ISS-025-should-recover-s-report-also-wait-for-approval-before-it-ent.md) — Should Recover's report also wait for approval before it enters the inbox? Open; until decided it is an exception.
 - [ISS-026](wiki/issues/ISS-026-do-we-need-both-links-between-requirements-and-building-bloc.md) — Do we need both links between requirements and building blocks? Resolved: one link, `implemented-by:` (DR-057).
+- [ISS-028](wiki/issues/ISS-028-does-mistral-5-nano-pass-the-reference-capture-on-own-hardwa.md) — Does Mistral 5 Nano pass the reference capture on own hardware? Open; until then it may run in the cloud.
 
 ## Sources
 
@@ -312,3 +313,4 @@ Former ADRs keep their number (ADR-NNNN → DR-NNN, see DR-034); gaps are record
 - [SRC-061](archive/sources/SRC-061-use-case-diagram-as-a-projection.md) — Use case diagram as a projection, GitHub issue systems42-dashboard#228 with a proposal. Origin: `archive/captured/use-case-diagram-projection.md`.
 - [SRC-062](archive/sources/SRC-062-one-relation-implemented-by-between-requirement-and-building.md) — One relation implemented-by between requirement and building block, a note on GitHub issue #105. Origin: `archive/captured/implemented-by.md`.
 - [SRC-063](archive/sources/SRC-063-requirements-map-for-all-functional-requirements.md) — Requirements map for all functional requirements, a note on GitHub issue #43. Origin: `archive/captured/requirements-map.md`.
+- [SRC-064](archive/sources/SRC-064-findings-from-the-shop-example-runs.md) — Findings from the Shop Example runs, a note on GitHub issue #274. Origin: `archive/captured/shop-example-findings.md`.
