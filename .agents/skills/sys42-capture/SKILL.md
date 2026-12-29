@@ -50,7 +50,7 @@ Read the vault's `AGENTS.md` (schema, conventions, ID scheme) and skim
 > 2b. Input that does not fit becomes questions or Issues for a human to answer (→ resolve).
 
 Steps 1–2 below realise loop step 1, steps 3–5 realise 2a, step 6 realises 2b.
-Steps 7–9 are the bookkeeping that keeps the wiki navigable.
+Steps 7–10 check the result and keep the wiki navigable.
 
 ## Before you capture — mandatory: the opening round
 
