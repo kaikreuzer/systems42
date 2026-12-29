@@ -12,6 +12,8 @@ Unreleased changes sit at the top until the next Starter Kit release.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-29
+
 ### Added
 - **Use cases name all their actors in fields.** The optional
   `supporting-actors:` lists the actors that take part besides the primary
