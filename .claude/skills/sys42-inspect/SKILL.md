@@ -42,6 +42,8 @@ the last one.
 
 - **Contradictions** — claims that conflict across pages. Open an `ISS-NNN`
   (kind: contradiction) with both sides quoted; do not pick a winner.
+  Requirements or extensions assigned to different releases may differ: that is
+  no contradiction.
 - **Stale claims** — pages a newer source has superseded. Flag and propose update.
 - **Orphans** — pages with no inbound wikilinks; decide link or deprecate. An
   Issue needs none.
@@ -80,6 +82,8 @@ the last one.
 - **Architecture state** — `state: current` means in use today. In a wiki
   without any functional requirement at `delivery: implemented` or `partial`,
   ask the human about every architecture page that says `current`.
+- **Empty releases** — name each release without `targets` in the report as a
+  hint. It is an outlook, no finding, and needs no Issue.
 - **Budgets and time** — an amount, a time window or a deadline that is
   available to the project but appears only on a constraint is missing in R4.
 - **Page history and open points** — pages that tell how they came about: a

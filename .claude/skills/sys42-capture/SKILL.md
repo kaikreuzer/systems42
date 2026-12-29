@@ -232,8 +232,8 @@ between tool calls. Every page you write below is captured **in the project lang
 7. **Update index.** Add/adjust entries in `sys42/spec/index.md` under the right type heading.
    A decision record the session produced goes under **Decisions** like any other type.
    When a source gives the *reason* for a decision, fill its
-   `drivers:` with the goals, use cases, FRs, QRs or constraints named — linked,
-   not restated. On a building block, `drivers:` takes only QRs and constraints. Building blocks follow [[arc42]] section 5: one page per block,
+   `drivers:` with the goals, use cases, FRs, QRs, constraints or resources named —
+   linked, not restated. On a building block, `drivers:` takes only QRs and constraints. Building blocks follow [[arc42]] section 5: one page per block,
    `parent:` for the level, `uses:` for dependencies.
 8. **Archive the source.** Never edit the original: answers of the human go into the
    source record. Move the captured original from the inbox `sys42/spec/inbox/`
@@ -241,12 +241,17 @@ between tool calls. Every page you write below is captured **in the project lang
    the inbox to *un-captured* sources only; the file's content (and thus its sha256) is
    unchanged, so drift detection still resolves it via `origin:`. Sources with no file
    (e.g. a verbal interview) skip this.
-9. **Compare, lint, then commit.** Read the source once more, sentence by
-   sentence, and compare it with the pages: every number, name, date and rule
-   stands on a page as the source or an answer says it, every open point of the
-   source is a question or an Issue, and no page says more than its sources. The
-   lint cannot see a wrong number.
-   Run `python3 sys42/method/scripts/metamodel-lint.py`
+9. **Final check.** Open the original and every page of this run again; do not
+   work from memory. Go through the original sentence by sentence and answer
+   four questions:
+   - **Missing?** A number, name, date, condition or rule that stands on no page.
+   - **Changed?** A page that says it differently: wider, narrower or without
+     its condition ("within the country" is not "within the EU").
+   - **Invented?** Something on a page that neither the source nor an answer says.
+   - **Not asked?** An open point that is neither answered nor an Issue. Ask it now.
+
+   Correct the pages. The lint cannot see any of this.
+10. **Lint, then commit.** Run `python3 sys42/method/scripts/metamodel-lint.py`
    and fix every finding on the pages of this run. Run it again until none is
    left, and tell the user about any finding you cannot fix. Then make one
    commit for the capture, the archiving included, subject
@@ -269,6 +274,7 @@ decisions, and one commit `Capture: <title> (…)` holds the run.
 Then report to the human, keeping these apart — never lump them under "still open":
 
 - **Created** and **updated** pages.
+- **Final check** — what you corrected under each of the four questions, or "nothing".
 - **Open decisions** — Issues with `status: open` this capture raised or touched.
   They are recorded; what is missing is the decision. Name who decides.
 - **Parked follow-ups** — work deliberately deferred (e.g. schema changes waiting

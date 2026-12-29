@@ -34,8 +34,14 @@ Unreleased changes sit at the top until the next Starter Kit release.
   every check with its result or "not run", and its Issues name an owner.
 
 ### Changed
-- **Capture compares the pages with the source before the commit,** sentence by
-  sentence.
+- **Capture ends with a final check** of the pages against the original: what is
+  missing, changed, invented or was never asked. The report names what it
+  corrected.
+- **A release may have no targets yet.** It is an outlook until its requirements
+  are written. The lint accepts it, and Inspect names it as a hint.
+- **Behaviour of a later release is a requirement or an extension of its own,**
+  assigned to that release. Inspect no longer reports requirements of different
+  releases as a contradiction.
 - **Type pages say more about what deserves a page:** every release a source
   names, decisions with rejected alternatives, few and large building blocks,
   the goal of a requirement, and how to write a recurring amount.

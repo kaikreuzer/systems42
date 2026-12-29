@@ -510,6 +510,9 @@ def test_roadmap_accepts_disjoint_slices_and_whole_custom_requirements():
               'kind: deliverable\nresponsible: "[[STK-001-owner]]"\ntargets: [{to: "[[BB-001-system]]"}]\n')
         _page(root, "sys42/spec/wiki/roadmap", "RDM-004-plan", "roadmap-entry",
               'kind: deliverable\ntargets: [{to: "[[FR-003-epic]]"}, {to: "[[FR-002-scenario]]"}]\n')
+        # Models filled an outlook with any requirement, because the field had to have one.
+        _page(root, "sys42/spec/wiki/roadmap", "RDM-005-outlook", "roadmap-entry", "kind: release\nrelease-key: v2\ntargets: []\n")
+        _page(root, "sys42/spec/wiki/roadmap", "RDM-006-empty", "roadmap-entry", "kind: release\nrelease-key: v3\ntargets:\n")
 
     result = _lint_copy(setup)
     assert result.returncode == 0, result.stdout + result.stderr
@@ -531,12 +534,16 @@ def test_roadmap_reports_overlap_and_invalid_release_targets():
               'kind: release\nrelease-key: v7\ntargets: [{to: "[[FR-001-use-case]]", slice: main}]\n')
         _page(root, "sys42/spec/wiki/roadmap", "RDM-008-repeated-whole", "roadmap-entry",
               'kind: release\nrelease-key: v8\ntargets: [{to: "[[FR-001-use-case]]"}]\n')
+        _page(root, "sys42/spec/wiki/roadmap", "RDM-009-no-release", "roadmap-entry", "kind: deliverable\ntargets: []\n")
+        _page(root, "sys42/spec/wiki/roadmap", "RDM-010-no-list", "roadmap-entry", "kind: release\nrelease-key: v10\ntargets: false\n")
 
     result = _lint_copy(setup)
     assert result.returncode == 1, result.stdout + result.stderr
     assert "Traceback" not in result.stderr, result.stderr
     for finding in (
         "FR-001-use-case: overlapping scope (main, whole) in releases v1 and v2",
+        "RDM-009-no-release.md: targets must list at least one",
+        "RDM-010-no-list.md: targets must list at least one",
         "FR-001-use-case: overlapping scope (main, main) in releases v1 and v7",
         "FR-001-use-case: overlapping scope (whole, whole) in releases v2 and v8",
         "slice 1a1 does not exist",
