@@ -81,7 +81,9 @@ source of intent; the implementation PR records the plan and evidence.
    criterion-by-criterion table with result and evidence, including anything
    not verified. Keep the human's review and merge as the final gate; this repo
    does not have branch protection enforcing that gate.
-8. **Recheck before merge.** Update the branch from the default branch, run
+8. **Recheck before merge.** Fetch, then update the branch from the remote's
+   default branch. Look its name up (`git remote show origin`); do not assume
+   `main`. Run
    `python3 sys42/method/scripts/delivery.py FR-NNN` for every selected requirement,
    and recheck affected criteria if a requirement page changed on the
    default branch.
