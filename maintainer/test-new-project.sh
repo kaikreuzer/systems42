@@ -568,14 +568,25 @@ check $? "sync refuses a use case that still has scope-building-block: and names
 python3 "$SRC_ROOT/sys42/method/scripts/install.py" migrate --target "$OLD" >"$TMP/ml-migrate-3.out" 2>&1 \
   && grep -qx 'use-case-scope: "\[\[CTX-001-x\]\]"' "$UC"
 check $? "install.py migrate renames the field"
-rm "$UC" && oldq add -A && oldq commit -q -m "remove the use case again"
-"$SCRIPT" sync "$OLD" --force >"$TMP/ml-sync-10.out" 2>&1 && oldq add -A && oldq commit -q -m "synced at 10" \
-  && grep -q '^version: "10"' "$OLD/sys42/method/metamodel/metamodel-version.md" \
-  && { python3 "$OLD/sys42/method/scripts/metamodel-lint.py" >"$TMP/ml-lint-10.out" 2>&1 || true; } \
-  && grep -q '^metamodel-lint: ' "$TMP/ml-lint-10.out" \
-  && ! grep '^  - ' "$TMP/ml-lint-10.out" | grep -qvE 'resolves to no file|cites inbox file'
+# Metamodel 11 keeps one link between a requirement and a building block.
+BLOCK="$OLD/sys42/spec/wiki/building-blocks/BB-900-cart.md"
+mkdir -p "$(dirname "$BLOCK")" && printf '%s\n' '---' 'id: BB-900' 'type: building-block' 'title: Cart' \
+  'drivers: ["[[FR-900-order]]"]' '---' '' '# Cart' > "$BLOCK"
+oldq add -A && oldq commit -q -m "a building block at metamodel 10"
+! "$SCRIPT" sync "$OLD" --force >"$TMP/ml-sync-links.out" 2>&1 && grep -qF 'install.py migrate --target' "$TMP/ml-sync-links.out" \
+  && grep -qF 'implemented-by:' "$TMP/ml-sync-links.out" && [ -z "$(git -C "$OLD" status --porcelain)" ]
+check $? "sync refuses a building block that still names a requirement and names install.py migrate"
+python3 "$SRC_ROOT/sys42/method/scripts/install.py" migrate --target "$OLD" >"$TMP/ml-migrate-4.out" 2>&1 \
+  && grep -qx 'implemented-by: \["\[\[BB-900-cart\]\]"\]' "$UC" && grep -qx 'drivers: \[\]' "$BLOCK"
+check $? "install.py migrate moves the link to the requirement"
+rm "$UC" "$BLOCK" && oldq add -A && oldq commit -q -m "remove the use case and the block again"
+"$SCRIPT" sync "$OLD" --force >"$TMP/ml-sync-11.out" 2>&1 && oldq add -A && oldq commit -q -m "synced at 11" \
+  && grep -q '^version: "11"' "$OLD/sys42/method/metamodel/metamodel-version.md" \
+  && { python3 "$OLD/sys42/method/scripts/metamodel-lint.py" >"$TMP/ml-lint-11.out" 2>&1 || true; } \
+  && grep -q '^metamodel-lint: ' "$TMP/ml-lint-11.out" \
+  && ! grep '^  - ' "$TMP/ml-lint-11.out" | grep -qvE 'resolves to no file|cites inbox file'
 # This old wiki has dead links and inbox citations of its own (systems42#214).
-check $? "after migrate the project syncs to 10 and passes the metamodel lint, apart from its old citations"
+check $? "after migrate the project syncs to 11 and passes the metamodel lint, apart from its old citations"
 [ ! -e "$OLD/.agents/skills/capture" ] && [ ! -L "$OLD/.claude/skills/capture" ] && [ -f "$OLD/.agents/skills/my-own/SKILL.md" ] \
   && grep -qF 'removed .agents/skills/capture' "$TMP/ml-sync.out"
 check $? "sync removes a skill the product no longer ships and keeps the project's own"

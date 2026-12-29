@@ -11,7 +11,7 @@ tags: [functional-requirement]
 stereotype: agile
 level: story
 parent: ["[[FR-040-evolve-the-method]]"]
-building-blocks: ["[[BB-004-product-export-and-sync]]"]
+implemented-by: ["[[BB-004-product-export-and-sync]]"]
 priority: Must
 lane: backbone
 order:

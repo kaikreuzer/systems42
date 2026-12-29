@@ -5,8 +5,8 @@ title: Structure requirements as a hierarchy in the team's vocabulary
 aliases: ["Configurable requirements hierarchy"]
 status: draft
 created: 2026-10-13
-updated: 2026-12-08
-sources: ["[[SRC-007-team-meeting-2026-10-12]]", "[[SRC-008-backlog-structuring-requirements]]", "[[SRC-009-additional-requirement-types]]", "[[SRC-012-functional-requirement-level-and-notation]]"]
+updated: 2026-12-28
+sources: ["[[SRC-007-team-meeting-2026-10-12]]", "[[SRC-008-backlog-structuring-requirements]]", "[[SRC-009-additional-requirement-types]]", "[[SRC-012-functional-requirement-level-and-notation]]", "[[SRC-063-requirements-map-for-all-functional-requirements]]"]
 related: ["[[DR-012-functional-requirement-stereotypes]]", "[[FR-006-architecture-documentation-arc42]]", "[[STK-002-requirements-engineers]]", "[[STK-003-product-owners]]", "[[ISS-017-id-allocation-across-parallel-branches]]", "[[CON-004-architecture-documented-with-arc42]]", "[[DT-011-backlog-axis]]", "[[ISS-019-use-cases-folder-redundant]]", "[[FR-020-block-scoped-requirement-ids]]", "[[FR-022-hierarchical-sub-indexes]]", "[[FR-023-requirements-schemas]]", "[[DT-015-requirements-schema]]", "[[DR-038-functional-requirement-notations-and-levels]]"]
 tags: [functional-requirement]
 stereotype: agile
@@ -37,7 +37,7 @@ and pushes teams to translate.
 **Refinement from [[SRC-008-backlog-structuring-requirements|SRC-008]]** (updated by [[SRC-012-functional-requirement-level-and-notation|SRC-012]]).
 - The chosen requirement hierarchy uses the ordered levels of its [[DT-013-requirement-stereotype|requirement stereotype]]: **2–4 levels, default 3, Epic → Feature → Story** (req42 section 04). The stereotype defines available levels; the `parent:` graph records refinement and may skip a level.
 - Shipped requirement stereotypes include **Agile** (`epic`, `feature`, `story`), **Cockburn use case** (`kite`, `sea`, `fish`), **EARS** (`feature`, `requirement`) and **prose** (`feature`, `requirement`).
-- Items on another vocabulary stay available and linked ("realized by"); the setting decides which hierarchy the backlog and story map project along.
+- The project's default stereotype decides how new requirements are written. The [[FR-070-see-all-requirements-in-one-map|requirements map]] and the backlog show all of them, whatever their stereotype ([[SRC-063-requirements-map-for-all-functional-requirements#Decisions in the opening round|decision]]).
 - A separate business-process layer (e.g. ARIS-style) was considered and **rejected** as unnecessary complexity: cloud/kite-level use cases cover business processes.
 - Prerequisite: an arc42 building block view ([[CON-004-architecture-documented-with-arc42|CON-004]], [[FR-007-record-the-level-1-building-block-view|FR-007]]).
 
@@ -54,7 +54,8 @@ later while preserving requirement placement. · out: an arc42 building block as
 - **Parent:** none.
 - **Children:** [[FR-004-choose-the-hierarchy-vocabulary-per-project|FR-004]],
   [[FR-005-link-a-requirement-to-a-building-block|FR-005]],
-  [[FR-019-inherit-the-stereotype-from-the-parent-requirement|FR-019]].
+  [[FR-019-inherit-the-stereotype-from-the-parent-requirement|FR-019]],
+  [[FR-070-see-all-requirements-in-one-map|FR-070]].
 - **Related feature** from the same source: [[FR-022-hierarchical-sub-indexes|FR-022]] (sub-indexes).
 - **Related feature:** [[FR-023-requirements-schemas|FR-023]] defines the
   requirement stereotypes and their ordered levels.

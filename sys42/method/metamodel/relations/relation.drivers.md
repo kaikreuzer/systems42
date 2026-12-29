@@ -13,8 +13,6 @@ edges:
   - {from: decision-record, to: quality-requirement, cardinality: "0..*"}
   - {from: decision-record, to: constraint, cardinality: "0..*"}
   - {from: decision-record, to: resource, cardinality: "0..*"}
-  - {from: building-block, to: goal, cardinality: "0..*"}
-  - {from: building-block, to: functional-requirement, cardinality: "0..*"}
   - {from: building-block, to: quality-requirement, cardinality: "0..*"}
   - {from: building-block, to: constraint, cardinality: "0..*"}
   - {from: solution-strategy, to: goal, cardinality: "0..*"}
@@ -35,5 +33,9 @@ rule. The inverse, *addressed by*, is projected onto the requirement pages
 
 A decision and the solution strategy can also rest on a
 [[type.resource|resource]]: a budget or the time available often decides
-between two options. A building block or a concept answers requirements; the
+between two options. A building block or a concept does not name it: the
 resource reaches it through the decision behind it.
+
+A building block names only quality requirements and constraints here. The
+functional requirements it implements name it in
+[[relation.implemented-by|implemented-by]], and its goals follow from them.

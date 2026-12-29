@@ -9,7 +9,7 @@ sources: ["[[SRC-042-requirements-for-types-and-templates]]"]
 related: ["[[DT-027-metamodel]]"]
 tags: [building-block]
 parent: "[[CTX-001-systems42-scope]]"
-drivers: ["[[FR-041-check-the-metamodel-for-consistency]]", "[[QR-006-every-fact-in-one-place]]"]
+drivers: ["[[QR-006-every-fact-in-one-place]]"]
 decisions: ["[[DR-035-explicit-metamodel]]", "[[DR-044-types-and-stereotypes-hold-the-rules-templates-hold-only-the-page]]"]
 uses: ["[[BB-002-metamodel]]"]
 location: sys42/method/scripts/metamodel-lint.py

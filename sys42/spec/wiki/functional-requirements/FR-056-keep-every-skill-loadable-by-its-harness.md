@@ -11,7 +11,7 @@ tags: [functional-requirement]
 stereotype: agile
 level: story
 parent: ["[[FR-040-evolve-the-method]]"]
-building-blocks: ["[[BB-006-loop-skills]]"]
+implemented-by: ["[[BB-006-loop-skills]]"]
 priority: Should
 lane: platform
 order:

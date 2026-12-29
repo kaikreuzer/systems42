@@ -51,6 +51,12 @@ python <step>.py rewrite <project>
 - `blocked`: reasons the step cannot run at all without a human. A non-empty
   list stops the update and resets the project.
 
+- `pending` and `repair`, optional: whether `rewrite` would change a file, and
+  the entries of `decide` a human must correct because a link would get lost
+  otherwise. `install.py migrate` and `new-project.sh sync` read them from the
+  step `10-to-11`, to tell whether a project without an installed kit still
+  needs it. `update` ignores them, so each entry of `repair` is in `decide` too.
+
 Missing keys count as empty lists. A step may only move project files: never
 `.git`, `AGENTS.md`, `sys42/dashboard.sh`, `sys42/method/` or the skills.
 

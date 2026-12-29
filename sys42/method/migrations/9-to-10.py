@@ -25,7 +25,6 @@ OLD = re.compile(r"^([\"']?)scope-building-block(?=\1[ \t]*:)", re.M)
 NEW = re.compile(r"^([\"']?)use-case-scope\1[ \t]*:", re.M)
 # The field's name, but not a page name that ends in it (DT-010-scope-building-block).
 NAMED = re.compile(r"(?<![\w-])scope-building-block(?![\w-])")
-DELIVERY = re.compile(r"^delivery:[ \t]*[\"']?(implemented|partial)\b", re.M)
 
 
 def has(frontmatter, key, value):
@@ -86,9 +85,6 @@ def plan(root):
                           "or has the field twice or use-case-scope: too; keep one use-case-scope:")
         elif NAMED.search(new):
             decide.append(f"{name}: still names scope-building-block; the field is now use-case-scope")
-        if new != text and DELIVERY.search(frontmatter[0]):
-            decide.append(f"{name}: has an implementation claim and its scope field was renamed; "
-                          "run delivery.py and confirm the drift")
     custom = root / "sys42/custom"
     if custom.is_dir():
         for path in sorted(custom.rglob("*")):

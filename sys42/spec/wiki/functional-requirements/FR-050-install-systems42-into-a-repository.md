@@ -11,7 +11,7 @@ tags: [functional-requirement]
 stereotype: agile
 level: feature
 parent: []
-building-blocks: []
+implemented-by: ["[[BB-008-starter-kit-release-builder-and-installer]]"]
 priority: Must
 lane: backbone
 order:

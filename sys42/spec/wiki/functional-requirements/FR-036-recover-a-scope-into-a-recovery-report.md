@@ -11,7 +11,7 @@ tags: [functional-requirement]
 stereotype: agile
 level: story
 parent: ["[[FR-035-recover-requirements-and-architecture-from-existing-code]]"]
-building-blocks: []
+implemented-by: []
 priority: Should
 lane: backbone
 order: 1

@@ -13,6 +13,43 @@ Unreleased changes sit at the top until the next Starter Kit release.
 ## [Unreleased]
 
 ### Added
+- **A guide for readers who know the IIBA requirement types:**
+  `docs/methods/iiba-requirements.md` shows where business, stakeholder,
+  solution and transition requirements go in Systems42.
+- **A resource can be a driver:** `drivers:` of a decision record and a
+  solution strategy also takes a `resource` page, such as a budget or the time
+  available for maintenance.
+- **The lint finds ten more mistakes** that a page made by an agent often has:
+  a bare ID instead of a wikilink in a relation field (`goal: [GOAL-002]`), with
+  the links to write; a Markdown link to a wiki page; a measure without its
+  number ("in under X minutes"); an empty section or a placeholder left in a
+  source record; the frontmatter written twice; a link in `sources:` without
+  quotes; frontmatter that cannot be read; an original in the folder of the
+  source records; an original that is missing under `origin:` or changed since
+  its capture; an ID without the prefix of its type. An existing wiki may show
+  new findings.
+- **Inspect checks more:** two words for the same thing, terms without any
+  relationship, `state: current` in a wiki where nothing is built, budgets that
+  stand only on a constraint, and requirements without a goal. Its report lists
+  every check with its result or "not run", and its Issues name an owner.
+
+### Changed
+- **Capture compares the pages with the source before the commit,** sentence by
+  sentence.
+- **Type pages say more about what deserves a page:** every release a source
+  names, decisions with rejected alternatives, few and large building blocks,
+  the goal of a requirement, and how to write a recurring amount.
+- **The Q42 anchor has a coverage checklist:** Capture asks about each quality
+  dimension that neither the wiki nor the source mentions.
+- **Resolve gives options and a recommendation,** checks what the answer does to
+  the requirement, searches the whole wiki for a replaced value, and keeps the
+  original question on the Issue.
+- **Implement proposes the architecture `state:`** when it records a delivery.
+- **Every run ends with the lint and `git status`** (`AGENTS.md`, *Finish a run*).
+
+## [0.9.0] - 2026-12-29
+
+### Added
 - **Use cases name all their actors in fields.** The optional
   `supporting-actors:` lists the actors that take part besides the primary
   one. Both actor fields take a stakeholder, an external interface or a
@@ -31,38 +68,7 @@ Unreleased changes sit at the top until the next Starter Kit release.
   actor fields, and so must a building block outside the block that is the
   scope. An existing wiki may show new findings.
 
-- **A guide for readers who know the IIBA requirement types:**
-  `docs/methods/iiba-requirements.md` shows where business, stakeholder,
-  solution and transition requirements go in Systems42.
-- **A resource can be a driver:** `drivers:` of a decision record and a
-  solution strategy also takes a `resource` page, such as a budget or the time
-  available for maintenance (metamodel 10).
-- **The lint finds ten more mistakes** that a page made by an agent often has:
-  a bare ID instead of a wikilink in a relation field (`goal: [GOAL-002]`), with
-  the links to write; a Markdown link to a wiki page; a measure without its
-  number ("in under X minutes"); an empty section or a placeholder left in a
-  source record; the frontmatter written twice; a link in `sources:` without
-  quotes; frontmatter that cannot be read; an original in the folder of the
-  source records; an original that is missing under `origin:` or changed since
-  its capture; an ID without the prefix of its type. An existing wiki may show
-  new findings.
-- **Inspect checks more:** two words for the same thing, terms without any
-  relationship, `state: current` in a wiki where nothing is built, budgets that
-  stand only on a constraint, and requirements without a goal. Its report lists
-  every check with its result or "not run", and its Issues name an owner.
 ### Changed
-- **Capture compares the pages with the source before the commit,** sentence by
-  sentence.
-- **Type pages say more about what deserves a page:** every release a source
-  names, decisions with rejected alternatives, few and large building blocks,
-  the goal of a requirement, and how to write a recurring amount.
-- **The Q42 anchor has a coverage checklist:** Capture asks about each quality
-  dimension that neither the wiki nor the source mentions.
-- **Resolve gives options and a recommendation,** checks what the answer does to
-  the requirement, searches the whole wiki for a replaced value, and keeps the
-  original question on the Issue.
-- **Implement proposes the architecture `state:`** when it records a delivery.
-- **Every run ends with the lint and `git status`** (`AGENTS.md`, *Finish a run*).
 - **The rules for writing a page reach the agent when it needs them.**
   `new-page.py` prints them from the type and stereotype page, and the lint
   names these pages below its findings. The rules on use case actors and
@@ -71,8 +77,29 @@ Unreleased changes sit at the top until the next Starter Kit release.
   **Breaking:** `update` renames the field in every use case with the step
   `9-to-10` and lists what it leaves to you. In a project without an installed
   kit, run `install.py migrate` before you sync; `sync` refuses a project that
-  still has the old field. The new name counts as a content change, so
-  `delivery.py` marks an implemented use case as outdated until you confirm it.
+  still has the old field. An implemented use case keeps its delivery status.
+- **One link connects a requirement and a building block (metamodel 11).**
+  **Breaking:** `building-blocks:` on a functional requirement is now
+  `implemented-by:`. It names the building blocks that implement the
+  requirement or are to implement it. `drivers:` on a building block takes only
+  quality requirements and constraints; the lint reports a requirement or goal
+  there. The page of the building block lists its requirements as a projection
+  (DR-057). `update` merges both links with the step `10-to-11`, removes goals
+  that a requirement of the same building block names, and lists what it leaves
+  to you. In a project without an installed kit, run `install.py migrate`
+  before you sync.
+- **The story map is now the requirements map (metamodel 11).** **Breaking** for
+  tools that read `projection.story-map`: `projection.requirements-map` shows
+  all functional requirements in one map, whatever their stereotype. Columns
+  follow from `parent:`, rows from the roadmap entries of kind `release`. A
+  requirement with nothing below it stays visible as "not broken down yet".
+  `update` rewrites links to the old name.
+- **A rename by a migration no longer makes a requirement outdated.**
+  `delivery.py` compares renamed fields and links to renamed metamodel files
+  under their new names. Where a step adds a building block to an implemented
+  requirement, you confirm it once.
+- **Implement starts from `implemented-by:` and `use-case-scope:`.** From a
+  building block, `candidates.py` no longer reads `drivers:`.
 - **A released migration step can be corrected when a later step cannot help**
   (DR-053): it stops your update, or it destroys content that a later step
   cannot restore. A patch release can then fix it. A later step fixes every
@@ -115,11 +142,13 @@ Unreleased changes sit at the top until the next Starter Kit release.
 - **After installing, start a new agent session.** The installer, the
   `sys42-install` and `sys42-new-project` skills and Getting Started say so,
   so that the agent finds the new skills.
-- **New projects start on dashboard 0.33.0.** It reads metamodel 10 and draws
-  the use case diagrams. Its Roadmap page shows a card per entry with how many
-  of its requirements are implemented and what is left. The launcher names the
-  dashboard that already uses the port. In an existing project, run
-  `./sys42/dashboard.sh update` and commit.
+- **New projects start on dashboard 0.35.0.** It reads metamodel 11, draws the
+  use case diagrams and shows all requirements in one map. The page of a
+  building block lists the requirements it implements. Its Roadmap page shows a
+  card per entry with how many of its requirements are implemented and what is
+  left. The launcher names the dashboard that already uses the port, and reads
+  its settings from an optional `.env` in the repository's root. In an existing
+  project, run `./sys42/dashboard.sh update` and commit.
 
 ### Removed
 - **The six bundled Obsidian themes are gone.** The Starter Kit ships none

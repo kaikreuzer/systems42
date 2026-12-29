@@ -4,12 +4,12 @@ type: building-block
 title: Dashboard
 status: draft
 created: 2026-10-28
-updated: 2026-12-11
+updated: 2026-12-28
 sources: ["[[SRC-014-dashboard-building-block]]", "[[SRC-007-team-meeting-2026-10-12]]", "[[SRC-015-dashboard-scope-and-traceability-review]]", "[[SRC-036-dashboard-requirements-one-home]]"]
 related: ["[[DT-006-building-block]]", "[[DT-007-building-block-level]]", "[[DT-010-scope-building-block]]"]
 tags: [building-block]
 parent: "[[CTX-001-systems42-scope]]"
-drivers: ["[[FR-010-requirements-dashboard]]"]
+drivers: []
 decisions: []
 uses: []
 location:
@@ -51,6 +51,5 @@ repository. meta runs its published image, at the release pinned as
 - Requirement content is maintained in the wiki, outside the Dashboard
   ([[FR-010-requirements-dashboard]]).
 
-The `building-blocks:` assignment on the feature says it concerns this block.
-The block's `drivers:` names [[FR-010-requirements-dashboard]] as the feature
-it exists to answer. These links do not establish a verified delivery state.
+[[FR-010-requirements-dashboard]] names this block in `implemented-by:`. The
+link does not establish a verified delivery state.
