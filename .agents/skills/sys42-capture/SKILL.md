@@ -248,7 +248,8 @@ between tool calls. Every page you write below is captured **in the project lang
    - **Changed?** A page that says it differently: wider, narrower or without
      its condition ("within the country" is not "within the EU").
    - **Invented?** Something on a page that neither the source nor an answer says.
-   - **Not asked?** An open point that is neither answered nor an Issue. Ask it now.
+   - **Not asked?** An open point that is neither answered nor an Issue. Ask it now
+     and handle the answer as in step 6.
 
    Correct the pages. The lint cannot see any of this.
 10. **Lint, then commit.** Run `python3 sys42/method/scripts/metamodel-lint.py`
