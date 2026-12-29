@@ -11,7 +11,7 @@ tags: [functional-requirement]
 stereotype: agile
 level: story
 parent: ["[[FR-045-requirements-documentation-req42]]"]
-building-blocks: ["[[BB-002-metamodel]]"]
+implemented-by: ["[[BB-002-metamodel]]"]
 priority: Must
 lane: backbone
 order:

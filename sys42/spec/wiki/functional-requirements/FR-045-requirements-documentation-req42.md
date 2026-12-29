@@ -11,7 +11,7 @@ tags: [functional-requirement]
 stereotype: agile
 level: feature
 parent: []
-building-blocks: []
+implemented-by: []
 lane: backbone
 order:
 goal: []

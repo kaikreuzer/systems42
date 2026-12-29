@@ -25,7 +25,7 @@ superseded-by: []
 
 ## Context and Problem Statement
 
-The [[projection.story-map|story map]] and [[projection.backlog-ranking|backlog ranking]] use the `release` field on requirement pages. R5 (Roadmap) introduces a place to plan what a release delivers, who is responsible, and when. Storing the same requirement assignment on both pages would give the team two places to update delivery scope.
+The [[projection.requirements-map|story map]] and [[projection.backlog-ranking|backlog ranking]] use the `release` field on requirement pages. R5 (Roadmap) introduces a place to plan what a release delivers, who is responsible, and when. Storing the same requirement assignment on both pages would give the team two places to update delivery scope.
 
 ## Considered Options
 

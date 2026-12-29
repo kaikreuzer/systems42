@@ -4,8 +4,8 @@ type: decision-record
 title: Ship project-changing metamodel changes as frozen migration steps
 status: draft
 created: 2026-12-19
-updated: 2026-12-24
-sources: ["[[SRC-056-frozen-migration-steps-per-metamodel-version]]"]
+updated: 2026-12-27
+sources: ["[[SRC-056-frozen-migration-steps-per-metamodel-version]]", "[[SRC-062-one-relation-implemented-by-between-requirement-and-building]]"]
 related: ["[[BB-008-starter-kit-release-builder-and-installer]]", "[[DR-049-systems42-lives-in-one-visible-sys42-folder-with-method-spec]]"]
 tags: [decision-record]
 aliases: []
@@ -71,4 +71,4 @@ Each release that ships a step verifies it on a project installed from the prece
 
 ## More Information
 
-Projects older than 0.8 and projects without a manifest are migrated by hand, with `sync` and `migrate-layout.py`.
+Projects without a manifest are migrated by an agent, which runs `install.py migrate` and asks the human about what the script leaves to decide. Projects older than 0.8 need `sync` and `migrate-layout.py` first.

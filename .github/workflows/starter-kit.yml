@@ -13,14 +13,11 @@ jobs:
   verify:
     strategy:
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
-    # A hung runner must fail fast. macOS runners are often overloaded, so a
-    # macOS failure or timeout does not fail the run or block assemble.
-    # Windows and Ubuntu stay required.
+    # A hung runner must fail fast.
     timeout-minutes: 10
-    continue-on-error: ${{ matrix.os == 'macos-latest' }}
-    steps:
+    steps: &verify-steps
       - uses: actions/checkout@v7
         with:
           # test-new-project.sh archives an old commit (38a597f).
@@ -36,6 +33,15 @@ jobs:
         run: python maintainer/tests/test_metamodel_lint.py
       - if: runner.os == 'Linux'
         run: bash maintainer/test-new-project.sh
+
+  # A job of its own, which assemble does not need: GitHub often has no free
+  # macOS runner and cancels the job after 15 minutes. Inside the matrix of
+  # verify, that skipped assemble in spite of continue-on-error. Run the
+  # maintainer tests on a Mac before a release.
+  verify-macos:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps: *verify-steps
 
   assemble:
     # Publication stays gated on dashboard compatibility verification.

@@ -15,6 +15,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "sys42" / "method" / "scripts" / "delivery.py"
 MIGRATION = SCRIPT.parent.parent / "migrations" / "0.8-to-9.py"
+MIGRATIONS = MIGRATION.parent
 ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@localhost",
        "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@localhost"}
 
@@ -308,6 +309,66 @@ def test_the_metamodel_9_migration_is_no_drift():
     _vault(run)
 
 
+def step(root, name):
+    subprocess.run([sys.executable, "-I", str(MIGRATIONS / name), "rewrite", str(root)], check=True)
+
+
+def test_renamed_fields_and_metamodel_links_are_no_drift():
+    """FR-032, FR-066: the real steps 9-to-10 and 10-to-11, then an addition and later edits."""
+    page_text = PAGE.replace("stereotype: agile\nlevel: story\n", """stereotype: use-case
+level: sea
+"scope-building-block": "[[CTX-001-shop]]"
+parent: []
+building-blocks: ["[[BB-001-cart]]"]
+""") + """
+See [[projection.story-map|the map]], [[relations/relation.concerns.md|short]], [concerns](../../../method/metamodel/relations/relation.concerns.md#x)
+and [old](https://example.org/method/metamodel/relations/relation.concerns.md).
+"""
+
+    def run(v):
+        page = v.wiki / "FR-001-ship-orders.md"
+        page.write_text(page_text, encoding="utf-8")
+        v.commit("deliver")
+        assert v.check("--dry-run").startswith("OK FR-001")  # not migrated yet
+        step(v.root, "9-to-10.py")
+        step(v.root, "10-to-11.py")
+        new = page.read_text(encoding="utf-8")
+        for part in ('"use-case-scope": "[[CTX-001-shop]]"', 'implemented-by: ["[[BB-001-cart]]"]',
+                     "[[projection.requirements-map|the map]]", "[[relations/relation.implemented-by.md|short]]",
+                     "relations/relation.implemented-by.md#x)",
+                     "example.org/method/metamodel/relations/relation.concerns.md"):
+            assert part in new, new
+        out = v.check("--dry-run")
+        assert out.startswith("OK FR-001"), out
+        for old, changed in (
+                ('implemented-by: ["[[BB-001-cart]]"]', 'implemented-by: ["[[BB-001-cart]]", "[[BB-002-pay]]"]'),
+                ('implemented-by: ["[[BB-001-cart]]"]', "implemented-by: []"),
+                ("[[CTX-001-shop]]", "[[BB-001-cart]]"),
+                ("[[projection.requirements-map|", "[[projection.goal-tree|"),
+                ("|the map]]", "|a map]]"), ("relation.implemented-by.md#x", "relation.implemented-by.md#y"),
+                ("example.org/method/metamodel/relations/relation.concerns", 
+                 "example.org/method/metamodel/relations/relation.implemented-by")):
+            assert old in new, old
+            page.write_text(new.replace(old, changed), encoding="utf-8")
+            assert v.check("--dry-run").startswith("DRIFT FR-001"), (old, changed)
+    _vault(run)
+
+
+def test_a_building_block_added_by_the_migration_is_drift():
+    def run(v):
+        page = v.wiki / "FR-001-ship-orders.md"
+        page.write_text(PAGE.replace("level: story\n", "level: story\nbuilding-blocks: []\n"), encoding="utf-8")
+        block = v.wiki.parent / "building-blocks/BB-001-cart.md"
+        block.parent.mkdir()
+        block.write_text('---\nid: BB-001\ntype: building-block\ndrivers: ["[[FR-001-ship-orders]]"]\n---\n', encoding="utf-8")
+        v.commit("deliver")
+        step(v.root, "10-to-11.py")
+        out = v.check("--dry-run")
+        assert out.startswith("DRIFT FR-001") and '+implemented-by: ["[[BB-001-cart]]"]' in out, out
+        assert "building-blocks" not in out, out
+    _vault(run)
+
+
 def test_links_of_a_moved_page_are_no_drift():
     """The page moves one level down, so each relative link is written anew."""
     def run(v):
@@ -359,6 +420,8 @@ if __name__ == "__main__":
     test_retired_release_field_is_no_drift_but_requirement_edits_are()
     test_a_moved_folder_in_a_link_is_no_drift()
     test_the_metamodel_9_migration_is_no_drift()
+    test_renamed_fields_and_metamodel_links_are_no_drift()
+    test_a_building_block_added_by_the_migration_is_drift()
     test_links_of_a_moved_page_are_no_drift()
     test_outdated_without_drift_is_reported_and_not_restored()
     print("ALL PASSED")

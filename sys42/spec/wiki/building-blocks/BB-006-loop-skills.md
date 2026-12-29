@@ -9,7 +9,7 @@ sources: ["[[SRC-048-a-loop-s-procedure-belongs-in-its-skill]]"]
 related: ["[[DT-003-capture]]", "[[DT-004-inspect]]", "[[DT-020-resolve]]"]
 tags: [building-block]
 parent: "[[CTX-001-systems42-scope]]"
-drivers: ["[[FR-049-keep-each-loop-s-procedure-in-one-skill]]", "[[QR-002-harness-independence]]", "[[QR-010-small-agent-context]]"]
+drivers: ["[[QR-002-harness-independence]]", "[[QR-010-small-agent-context]]"]
 decisions: ["[[DR-037-agents-md-and-agents-skills-as-canonical-locations]]"]
 uses: ["[[BB-002-metamodel]]"]
 location: .agents/skills/

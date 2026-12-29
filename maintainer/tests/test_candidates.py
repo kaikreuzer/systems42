@@ -42,14 +42,14 @@ def vault(root):
     fr(root, "FR-002", parent=link("FR-001"))
     fr(root, "FR-003", parent=link("FR-001"), delivery="implemented")
     fr(root, "FR-004", parent=link("FR-001"), status="deprecated")
-    fr(root, "FR-005", building_blocks=link("BB-001"))
-    fr(root, "FR-006", building_blocks=link("BB-002"), delivery="outdated")
+    fr(root, "FR-005", implemented_by=link("BB-001"))
+    fr(root, "FR-006", implemented_by=link("BB-002"), delivery="outdated")
     fr(root, "FR-007", "sea", "use-case", body=USE_CASE, use_case_scope='"[[BB-001]]"',
        delivery="partial")
-    fr(root, "FR-008")
-    fr(root, "FR-009", delivery="removed", building_blocks=link("BB-001"))
-    fr(root, "FR-010", "feature", building_blocks=link("BB-002"))
-    fr(root, "FR-011", building_blocks=link("BB-003"))
+    fr(root, "FR-008")  # named only by drivers: of BB-001, which metamodel 11 no longer reads
+    fr(root, "FR-009", delivery="removed", implemented_by=link("BB-001"))
+    fr(root, "FR-010", "feature", implemented_by=link("BB-002"))
+    fr(root, "FR-011", implemented_by=link("building-blocks/BB-003.md"))
     fr(root, "FR-012", "sea", "use-case", body=USE_CASE)
     fr(root, "FR-013", "fish", "use-case", body=USE_CASE, parent=link("FR-012"))
     fr(root, "FR-014", "sea", "use-case", body=USE_CASE)
@@ -120,16 +120,20 @@ def test_release_slice_that_no_longer_exists_is_warned_not_proposed(root):
 
 
 @_vault
-def test_block_reads_all_three_links_and_the_blocks_below(root):
+def test_block_reads_both_links_and_the_blocks_below(root):
     got = sections(run(root, "BB-001").stdout)
-    assert set(got["Open"]) == {"FR-005", "FR-006", "FR-007", "FR-008"}, got
-    assert "found by: building-blocks: BB-001" in got["Open"]["FR-005"]
-    assert "found by: building-blocks: BB-002" in got["Open"]["FR-006"]
+    assert set(got["Open"]) == {"FR-005", "FR-006", "FR-007"}, got
+    assert "found by: implemented-by: BB-001" in got["Open"]["FR-005"]
+    assert "found by: implemented-by: BB-002" in got["Open"]["FR-006"]
     assert "found by: use-case-scope: BB-001" in got["Open"]["FR-007"]
     assert "[slice" not in got["Open"]["FR-007"]
-    assert "found by: drivers of BB-001" in got["Open"]["FR-008"]
     assert set(got["Not proposed"]) == {"FR-009"}
     assert set(got["Nothing to implement below"]) == {"FR-010"}
+
+
+@_vault
+def test_a_link_with_folder_and_md_counts(root):
+    assert set(sections(run(root, "BB-003").stdout)["Open"]) == {"FR-011"}
 
 
 @_vault

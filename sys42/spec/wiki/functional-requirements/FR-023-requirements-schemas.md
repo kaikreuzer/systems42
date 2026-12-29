@@ -4,8 +4,8 @@ type: functional-requirement
 title: Requirement stereotypes
 status: draft
 created: 2026-10-15
-updated: 2026-12-08
-sources: ["[[SRC-009-additional-requirement-types]]", "[[SRC-012-functional-requirement-level-and-notation]]"]
+updated: 2026-12-27
+sources: ["[[SRC-009-additional-requirement-types]]", "[[SRC-012-functional-requirement-level-and-notation]]", "[[SRC-062-one-relation-implemented-by-between-requirement-and-building]]"]
 related: ["[[FR-003-configurable-requirements-hierarchy]]", "[[FR-004-choose-the-hierarchy-vocabulary-per-project]]", "[[FR-019-inherit-the-stereotype-from-the-parent-requirement]]", "[[DT-015-requirements-schema]]", "[[DT-013-requirement-stereotype]]", "[[DT-011-backlog-axis]]", "[[DT-003-capture]]", "[[ISS-019-use-cases-folder-redundant]]", "[[DR-012-functional-requirement-stereotypes]]", "[[STK-002-requirements-engineers]]", "[[STK-005-development-teams]]"]
 tags: [functional-requirement]
 stereotype: agile
@@ -75,9 +75,8 @@ stereotypes have a Rationale section ([[SRC-009-additional-requirement-types|SRC
 Priority, release and order are optional planning fields independent of
 stereotype. Missing content is an Inspect finding; Capture remains advisory.
 
-`building-blocks:` on an FR records the `concerns` assignment; `drivers:` on a
-Building Block records requirements that `drive` that block. These are distinct
-relations and may both connect the same pair ([[FR-005-link-a-requirement-to-a-building-block|FR-005]]).
+`implemented-by:` on an FR names the building blocks that implement it
+([[FR-005-link-a-requirement-to-a-building-block|FR-005]]).
 
 Project-specific requirement stereotypes may be added as custom stereotype files. They are not
 overwritten or deleted when method changes are carried into the project

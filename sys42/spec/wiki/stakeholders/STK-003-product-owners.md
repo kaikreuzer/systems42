@@ -4,8 +4,8 @@ type: stakeholder
 title: Product Owners
 status: draft
 created: 2026-10-06
-updated: 2026-10-06
-sources: ["[[SRC-001-stakeholder-initial-version]]"]
+updated: 2026-12-28
+sources: ["[[SRC-001-stakeholder-initial-version]]", "[[SRC-063-requirements-map-for-all-functional-requirements]]"]
 related: ["[[GOAL-001-systems42-vision]]", "[[DT-001-living-spec]]"]
 tags: [stakeholder]
 aliases: []
@@ -13,7 +13,7 @@ role: Product Owner
 influence: high
 interest: high
 provides: ["priority calls (MoSCoW) on the backlog", "goal/tradeoff decisions"]
-receives: ["the product backlog as a story map", "the current goal tree"]
+receives: ["all functional requirements as a requirements map", "the current goal tree"]
 nature: person
 context-role:
 ---
@@ -32,12 +32,11 @@ as a target user of the framework.
   as-built product.
 
 **Concerns / pains.**
-- The Epic → Feature → Story hierarchy and its [[story-mapping|story map]]
+- The requirement hierarchy and its [[FR-070-see-all-requirements-in-one-map|requirements map]]
   falling out of sync with what's actually shipped.
 - Over-use of `Must` priority diluting [[MoSCoW]]'s signal.
 
-**Interactions.** None captured yet — no direct requirement links are recorded in
-this vault yet.
+**Interactions.** Reads the requirements map ([[FR-070-see-all-requirements-in-one-map|FR-070]]).
 
 > [!assumption] Goals/concerns above are inferred from the role's standard
 > function in req42, not sourced from the raw material (which names the role

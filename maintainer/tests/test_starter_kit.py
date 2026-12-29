@@ -1005,7 +1005,7 @@ class LayoutMigrationTests(unittest.TestCase):
         self.assertIn("origin: archive/captured/meeting.md", (spec / "archive/sources/SRC-001-meeting.md").read_text())
         self.assertTrue((spec / "inbox/pending.md").is_file())
         self.assertFalse((spec / "raw").exists())
-        self.assertIn(b'version: "10"', (target / VERSION).read_bytes())
+        self.assertIn(b'version: "11"', (target / VERSION).read_bytes())
         self.assertEqual(self.git(target, "log", "--format=%s").splitlines()[:2],
                          ["Migrate: metamodel 0.8 to 9 (rewrite)", "Migrate: metamodel 0.8 to 9 (move)"])
 
@@ -1020,8 +1020,8 @@ def use_case(extra="", field="scope-building-block", body="Text.\n", eol="\n"):
     return text.replace("\n", eol).encode()
 
 
-class ScopeMigrationTests(unittest.TestCase):
-    """The step 9-to-10 renames scope-building-block: to use-case-scope: (FR-068)."""
+class StepTests(unittest.TestCase):
+    """Helpers for the tests of one migration step."""
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -1048,11 +1048,15 @@ class ScopeMigrationTests(unittest.TestCase):
         self.commit(target, "Project at metamodel 9")
         return target
 
-    def step(self, command, target):
-        return run(sys.executable, "-I", str(SCOPE_STEP), command, str(target)).stdout
-
     def migrate(self, target, success=True):
         return run(sys.executable, str(INSTALLER), "migrate", "--target", str(target), success=success)
+
+
+class ScopeMigrationTests(StepTests):
+    """The step 9-to-10 renames scope-building-block: to use-case-scope: (FR-068)."""
+
+    def step(self, command, target):
+        return run(sys.executable, "-I", str(SCOPE_STEP), command, str(target)).stdout
 
     def test_the_step_renames_only_the_field_of_a_use_case(self):
         target = self.work / "files"
@@ -1084,14 +1088,14 @@ class ScopeMigrationTests(unittest.TestCase):
         self.assertIn(b'use-case-scope:\n  - "[[CTX-001-shop]]"', page("FR-004-block.md"))
         for name, data in kept.items():
             self.assertEqual((target / name).read_bytes(), data if isinstance(data, bytes) else data.encode(), name)
-        for expected in ("UC-001-order.md: has an implementation claim", "FR-003-body.md: still names",
+        for expected in ("FR-003-body.md: still names",
                          "FR-010-both.md: scope-building-block: was not renamed",
                          "FR-011-twice.md: scope-building-block: was not renamed",
                          "FR-012-own-stereotype.md: scope-building-block: was not renamed",
                          "FR-013-no-frontmatter.md: still names", "FR-014-latin.md: not UTF-8",
                          "sys42/custom/templates/README.md: names scope-building-block"):
             self.assertIn(expected, decide)
-        for name in ("DR-001", "DT-001", "FR-002", "FR-004"):
+        for name in ("DR-001", "DT-001", "UC-001", "FR-002", "FR-004"):
             self.assertNotIn(name, decide)
 
         before = {p: p.read_bytes() for p in target.rglob("*") if p.is_file()}
@@ -1166,17 +1170,222 @@ class ScopeMigrationTests(unittest.TestCase):
             run("git", "config", key, value, cwd=target)
         run(sys.executable, str(old / "sys42/method/scripts/install.py"), "install",
             "--source", str(old), "--target", str(target))
-        self.write(target, {FR + "FR-001-order.md": use_case()})
-        self.commit(target, "Installed from v0.8.0, with a use case")
+        story = "---\nid: FR-002\ntype: functional-requirement\nparent: []\nbuilding-blocks: []\n---\n"
+        block = '---\nid: BB-001\ntype: building-block\ndrivers: ["[[FR-002-pay]]"]\n---\n'
+        twice = story.replace("FR-002", "FR-003").replace("parent: []", "building-blocks: []")
+        self.write(target, {FR + "FR-001-order.md": use_case(), FR + "FR-002-pay.md": story,
+                            FR + "FR-003-twice.md": twice, BB + "BB-001-cart.md": block})
+        self.commit(target, "Installed from v0.8.0, with a use case, a story and a block")
         result = run(sys.executable, str(INSTALLER), "update", "--source", str(ROOT), "--target", str(target))
         self.assertIn("Migrated metamodel 9 to 10", result.stderr)
         self.assertNotIn("0.8 to 9", result.stderr)
         self.assertEqual((target / FR / "FR-001-order.md").read_bytes(), use_case(field="use-case-scope"))
-        self.assertIn(b'version: "10"', (target / VERSION).read_bytes())
+        self.assertIn(b'version: "11"', (target / VERSION).read_bytes())
         self.assertTrue((target / "sys42/method/metamodel/relations/relation.use-case-scope.md").is_file())
         self.assertFalse((target / "sys42/method/metamodel/relations/relation.scope-building-block.md").exists())
-        self.assertEqual(run("git", "log", "-1", "--format=%s", cwd=target).stdout.strip(),
-                         "Migrate: metamodel 9 to 10 (rewrite)")
+        self.assertEqual((target / FR / "FR-002-pay.md").read_text(),
+                         story.replace("building-blocks: []", 'implemented-by: ["[[BB-001-cart]]"]'))
+        self.assertIn("drivers: []", (target / BB / "BB-001-cart.md").read_text())
+        # update leaves what a human must repair, and lists it in its output and in the commit
+        self.assertEqual((target / FR / "FR-003-twice.md").read_text(), twice)
+        self.assertIn("FR-003-twice.md: has building-blocks:", result.stderr)
+        self.assertIn("FR-003-twice.md: has building-blocks:", run("git", "log", "-1", "--format=%b", cwd=target).stdout)
+        self.assertEqual(run("git", "log", "-2", "--format=%s", cwd=target).stdout.splitlines(),
+                         ["Migrate: metamodel 10 to 11 (rewrite)", "Migrate: metamodel 9 to 10 (rewrite)"])
+
+
+BB = "sys42/spec/wiki/building-blocks/"
+
+
+def requirement(number, lines, eol="\n"):
+    return f"---\nid: FR-{number}\ntype: functional-requirement\n{lines}---\n\nText.\n".replace("\n", eol).encode()
+
+
+def building_block(number, lines, eol="\n"):
+    return f"---\nid: BB-{number}\ntype: building-block\n{lines}---\n\nText.\n".replace("\n", eol).encode()
+
+
+class LinkMigrationTests(StepTests):
+    """The step 10-to-11 keeps one link, implemented-by: (DR-057)."""
+
+    STEP = ROOT / "sys42/method/migrations/10-to-11.py"
+
+    def result(self, files):
+        """Run plan and rewrite; return (plan, {name: new bytes}). A second run must change nothing."""
+        target = self.work / f"files {len(list(self.work.iterdir()))}"
+        self.write(target, files)
+        plan = json.loads(run(sys.executable, "-I", str(self.STEP), "plan", str(target)).stdout)
+        self.assertEqual({n: (target / n).read_bytes() for n in files},
+                         {n: d if isinstance(d, bytes) else d.encode() for n, d in files.items()})
+        for _ in range(2):
+            run(sys.executable, "-I", str(self.STEP), "rewrite", str(target))
+            new = {n: (target / n).read_bytes() for n in files}
+        again = json.loads(run(sys.executable, "-I", str(self.STEP), "plan", str(target)).stdout)
+        self.assertFalse(again["pending"])
+        self.assertEqual(again["repair"], plan["repair"])
+        return plan, new
+
+    def test_a_rename_keeps_every_other_byte(self):
+        values = (" []", "", ' ["[[BB-001-cart]]"]  # why', "\n  - '[[BB-001]]'\n  # note\n  - \"[[x/BB-002-pay|Pay]]\"",
+                  "\n- BB-001", ' [\n    "[[BB-001-cart]]",\n  ]', " null")
+        files = {}
+        for eol in ("\n", "\r\n"):
+            for number, value in enumerate(values):
+                for key in ("building-blocks", '"building-blocks"'):
+                    name = f"{FR}FR-{len(files):03}-x.md"
+                    files[name] = requirement(f"{len(files):03}", f"{key}:{value}\ngoal: []\n", eol)
+        files[FR + "FR-900-body.md"] = requirement("900", "goal: []\n") + b"building-blocks are parts\n"
+        plan, new = self.result(files)
+        self.assertEqual(plan["decide"], [])
+        self.assertTrue(plan["pending"])
+        for name, data in files.items():
+            head, body = data.split(b"---", 2)[1], data.split(b"---", 2)[2]
+            self.assertEqual(new[name], b"---" + head.replace(b"building-blocks", b"implemented-by") + b"---" + body)
+
+    def test_a_link_from_the_block_joins_the_list_as_it_is_written(self):
+        both = '"[[BB-002-pay]]", "[[BB-001-cart]]"'
+        cases = {
+            "building-blocks: []\n": 'implemented-by: ["[[BB-001-cart]]"]\n',
+            "building-blocks:\n": 'implemented-by: ["[[BB-001-cart]]"]\n',
+            "building-blocks:  # none yet\n": 'implemented-by: ["[[BB-001-cart]]"]  # none yet\n',
+            'building-blocks: ["[[BB-002-pay]]"]  # why\n': f"implemented-by: [{both}]  # why\n",
+            'building-blocks: "[[BB-002-pay]]"\n': f"implemented-by: [{both}]\n",
+            'building-blocks:\n  - "[[BB-002-pay]]"  # a\nlevel: story\n':
+                'implemented-by:\n  - "[[BB-002-pay]]"  # a\n  - "[[BB-001-cart]]"\nlevel: story\n',
+            'building-blocks:\n- "[[BB-002-pay]]"\n': 'implemented-by:\n- "[[BB-002-pay]]"\n- "[[BB-001-cart]]"\n',
+            'parent: ["[[FR-900]]"]\nlevel: story\n':
+                'parent: ["[[FR-900]]"]\nimplemented-by: ["[[BB-001-cart]]"]\nlevel: story\n',
+            "level: story\n": 'level: story\nimplemented-by: ["[[BB-001-cart]]"]\n',
+            'implemented-by: ["[[BB-002-pay]]"]\n': f"implemented-by: [{both}]\n",
+            # the block is there already, in another way to write it
+            "building-blocks: ['[[building-blocks/BB-001-cart|Cart]]']\n":
+                "implemented-by: ['[[building-blocks/BB-001-cart|Cart]]']\n",
+            'building-blocks: ["[[BB-001]]"]\n': 'implemented-by: ["[[BB-001]]"]\n',
+        }
+        for eol in ("\n", "\r\n"):
+            for before, after in cases.items():
+                with self.subTest(before, eol=eol):
+                    _, new = self.result({
+                        FR + "FR-001-order.md": requirement("001", before, eol),
+                        BB + "BB-001-cart.md": building_block("001", 'drivers: ["[[FR-001-order]]", "[[QR-001-x]]"]  # c\n', eol),
+                        BB + "BB-002-pay.md": building_block("002", "drivers: []\n", eol)})
+                    self.assertEqual(new[FR + "FR-001-order.md"], requirement("001", after, eol))
+                    self.assertEqual(new[BB + "BB-001-cart.md"],
+                                     building_block("001", 'drivers: ["[[QR-001-x]]"]  # c\n', eol))
+
+    def test_drivers_keep_their_form_and_what_is_not_moved(self):
+        cases = {
+            'drivers:\n  - "[[FR-001|Order]]"\n  # speed\n  - "[[QR-001-x]]"\nuses: []\n':
+                'drivers:\n  # speed\n  - "[[QR-001-x]]"\nuses: []\n',
+            'drivers:\n  - "[[FR-001-order]]"\nuses: []\n': "drivers: []\nuses: []\n",
+            'drivers: "[[FR-001-order]]"\n': "drivers: []\n",
+            'drivers: ["[[QR-001-x]]"]\n': 'drivers: ["[[QR-001-x]]"]\n',
+        }
+        for before, after in cases.items():
+            with self.subTest(before):
+                _, new = self.result({FR + "FR-001-order.md": requirement("001", "level: story\n"),
+                                      BB + "BB-001-cart.md": building_block("001", before)})
+                self.assertEqual(new[BB + "BB-001-cart.md"], building_block("001", after))
+
+    def test_a_goal_leaves_only_when_a_requirement_of_the_block_names_it(self):
+        goal = "---\nid: GOAL-00{}\ntype: goal\n---\n"
+        plan, new = self.result({
+            FR + "FR-001-order.md": requirement("001", 'goal: ["[[GOAL-001-sell]]"]\n'),
+            FR + "FR-002-other.md": requirement("002", 'goal: ["[[GOAL-002-learn]]"]\n'),
+            BB + "BB-001-cart.md": building_block("001", 'drivers: ["[[GOAL-001-sell]]", "[[GOAL-002-learn]]", "[[FR-001-order]]"]\n'),
+            "sys42/spec/wiki/goals/GOAL-001-sell.md": goal.format(1),
+            "sys42/spec/wiki/goals/GOAL-002-learn.md": goal.format(2)})
+        self.assertEqual(new[BB + "BB-001-cart.md"], building_block("001", 'drivers: ["[[GOAL-002-learn]]"]\n'))
+        decide = "\n".join(plan["decide"])
+        self.assertIn("GOAL-001-sell was removed", decide)
+        self.assertIn("drivers: still names GOAL-002-learn", decide)
+        self.assertEqual(plan["repair"], [])
+
+    def test_no_link_is_lost_on_a_page_that_is_not_clear(self):
+        block = building_block("001", 'drivers: ["[[FR-001-order]]"]\n')
+        clear = requirement("001", "building-blocks: []\n")
+        cases = {
+            "both": (requirement("001", "building-blocks: []\nimplemented-by: []\n"), block, "FR-001-order"),
+            "twice": (requirement("001", "building-blocks: []\nbuilding-blocks: []\n"), block, "FR-001-order"),
+            "form": (requirement("001", 'implemented-by: [\n  "[[BB-002-pay]]"]\n'), block, "FR-001-order"),
+            "latin": (requirement("001", "building-blocks: []\n") + b"\xfc", block, "FR-001-order"),
+            "drivers": (requirement("001", "implemented-by: []\n"),
+                        building_block("001", 'drivers: [\n  "[[FR-001-order]]"]\n'), "BB-001-cart"),
+            "drivers twice": (requirement("001", "implemented-by: []\n"),
+                              building_block("001", 'drivers: []\ndrivers: ["[[FR-001]]"]\n'), "BB-001-cart"),
+        }
+        for name, (fr, bb, reported) in cases.items():
+            with self.subTest(name):
+                files = {FR + "FR-001-order.md": fr, BB + "BB-001-cart.md": bb}
+                plan, new = self.result(files)
+                self.assertEqual(new, files)
+                self.assertEqual(len(plan["repair"]), 1, plan)
+                self.assertIn(reported, plan["repair"][0])
+                self.assertIn(plan["repair"][0], plan["decide"])  # an older installer reads only decide
+        plan, new = self.result({FR + "FR-001-order.md": clear, FR + "FR-001-copy.md": clear,
+                                 BB + "BB-001-cart.md": building_block("001", 'drivers: ["[[FR-001]]", "[[FR-009-gone]]"]\n')})
+        self.assertIn(b'["[[FR-001]]", "[[FR-009-gone]]"]', new[BB + "BB-001-cart.md"])
+        self.assertIn("names FR-001, which leads to no single page", "\n".join(plan["decide"]))
+        self.assertIn("names FR-009-gone, which leads to no single page", "\n".join(plan["decide"]))
+
+    def test_links_to_the_renamed_metamodel_files(self):
+        text = ("[[projection.story-map|map]] [[relation.concerns]] [[method/metamodel/relations/relation.concerns#a]]\n"
+                "[c](../../../method/metamodel/relations/relation.concerns.md)\n")
+        url = "[u](https://example.org/sys42/method/metamodel/relations/relation.concerns.md)\n"
+        source = "sys42/spec/archive/captured/note.md"
+        plan, new = self.result({"sys42/spec/wiki/decisions/DR-001-x.md": text + url, source: text,
+                                 "sys42/spec/wiki/issues/ISS-001-x.md": url,
+                                 "sys42/custom/templates/x.md": "building-blocks:\n",
+                                 "sys42/spec/index.md": "See wiki/building-blocks/ and [[projection.story-map]].\n"})
+        self.assertEqual(new["sys42/spec/wiki/decisions/DR-001-x.md"].decode(),
+                         text.replace("projection.story-map", "projection.requirements-map")
+                         .replace("relation.concerns", "relation.implemented-by") + url)
+        self.assertEqual(new[source].decode(), text)
+        decide = "\n".join(plan["decide"])
+        self.assertIn("ISS-001-x.md: still names", decide)
+        self.assertIn("sys42/custom/templates/x.md: names", decide)
+        self.assertNotIn("DR-001", decide)
+        self.assertNotIn("index.md", decide)
+
+    def test_an_added_block_on_a_delivered_requirement_is_reported(self):
+        plan, _ = self.result({FR + "FR-001-order.md": requirement("001", "delivery: implemented\n"),
+                               FR + "FR-002-pay.md": requirement("002", "building-blocks: []\ndelivery: implemented\n"),
+                               BB + "BB-001-cart.md": building_block("001", 'drivers: ["[[FR-001-order]]"]\n')})
+        self.assertEqual(len(plan["decide"]), 1)
+        self.assertIn("FR-001-order.md: is delivered and now names BB-001-cart", plan["decide"][0])
+
+    def test_migrate_runs_only_the_steps_the_files_need(self):
+        block = building_block("001", 'drivers: ["[[FR-002-pay]]"]\n')
+        target = self.git_project({FR + "FR-001-order.md": use_case(field="use-case-scope"),
+                                   FR + "FR-002-pay.md": requirement("002", "building-blocks: []\n"),
+                                   BB + "BB-001-cart.md": block})
+        result = self.migrate(target)
+        self.assertNotIn("9 to 10", result.stderr)
+        self.assertIn("Migrated metamodel 10 to 11", result.stderr)
+        self.assertEqual((target / FR / "FR-002-pay.md").read_bytes(),
+                         requirement("002", 'implemented-by: ["[[BB-001-cart]]"]\n'))
+        log = run("git", "log", "--format=%s", cwd=target).stdout.splitlines()
+        self.assertEqual(log, ["Migrate: metamodel 10 to 11 (rewrite)", "Project at metamodel 9"])
+        self.assertIn("nothing to migrate", self.migrate(target).stdout)
+        self.assertEqual(run("git", "log", "--format=%s", cwd=target).stdout.splitlines(), log)
+
+    def test_migrate_stops_for_a_repair_but_not_for_an_open_goal(self):
+        goal = "---\nid: GOAL-001\ntype: goal\n---\n"
+        block = building_block("001", 'drivers: ["[[GOAL-001-sell]]"]\n')
+        twice = requirement("002", "building-blocks: []\nbuilding-blocks: []\n")
+        target = self.git_project({FR + "FR-001-order.md": use_case(), FR + "FR-002-pay.md": twice,
+                                   BB + "BB-001-cart.md": block, "sys42/spec/wiki/goals/GOAL-001-sell.md": goal})
+        result = self.migrate(target, success=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("FR-002-pay.md", result.stderr)
+        self.assertEqual((target / FR / "FR-001-order.md").read_bytes(), use_case())
+        self.write(target, {FR + "FR-002-pay.md": requirement("002", "implemented-by: []\n")})
+        self.commit(target, "Repair")
+        self.assertIn("Migrated metamodel 9 to 10", self.migrate(target).stderr)
+        result = self.migrate(target)
+        self.assertIn("nothing to migrate", result.stdout)
+        self.assertIn("still names GOAL-001-sell", result.stderr)
+        self.assertEqual((target / BB / "BB-001-cart.md").read_bytes(), block)
 
 
 if __name__ == "__main__":
