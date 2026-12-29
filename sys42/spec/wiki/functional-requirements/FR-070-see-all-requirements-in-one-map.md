@@ -16,8 +16,8 @@ priority: Should
 lane: backbone
 order:
 goal: ["[[GOAL-002-reliable-specifications-faster]]"]
-delivery:
-delivery-checked:
+delivery: implemented
+delivery-checked: 2026-12-29T12:44:25+01:00
 ---
 
 # See all requirements in one map
