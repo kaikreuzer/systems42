@@ -51,13 +51,11 @@ the last one.
   [[rule.one-term-per-meaning]]. Ask before changing a term’s classification.
   Look for two words for the same thing. For each domain term, stakeholder and
   building block, name the other words people use for it and search
-  `sys42/spec/wiki/` for each, e.g. "cart" for *basket*, "customer" for
-  *buyer*, "order list" for *order overview*. A word that is in use but is
-  neither the title nor an alias is a finding. Look also for one word with two
-  meanings ("shop" for the website and for the building).
+  `sys42/spec/wiki/` for each. A word that is in use but is neither the title
+  nor an alias is a finding. Look also for one word with two meanings.
   Name every entity that has no relationship from or to another term, and every
   attribute that holds a list of things with fields of their own: it is
-  usually a missing term, such as an order item.
+  usually a missing term.
 - **Missing pages** — concepts referenced but with no page (domain terms used
   but undefined, stakeholders mentioned but not profiled).
 - **Broken links and inbox citations** — `metamodel-lint.py` reports every

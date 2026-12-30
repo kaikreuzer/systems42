@@ -42,6 +42,6 @@ A decision record passes all three tests in [[MADR]]: cross-cutting, expensive t
 - `decision-makers:` optional: names of the people who decided ([[MADR]])
 - `consulted:` optional: names of the people whose advice was sought
 - `informed:` optional: names of the people who were told
-- `drivers:` `[[GOAL-...]]`, `[[FR-...]]`, `[[QR-...]]`, `[[CON-...]]`, `[[RES-...]]` this decision rests on, e.g. the hour a week available for maintenance
+- `drivers:` `[[GOAL-...]]`, `[[FR-...]]`, `[[QR-...]]`, `[[CON-...]]`, `[[RES-...]]` this decision rests on
 - `amends:` `[[DR-...]]` whose points this record changes
 - `superseded-by:` `[[DR-...]]` successor; set together with status: deprecated

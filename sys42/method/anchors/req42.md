@@ -27,7 +27,7 @@ keep changing within their period); functional requirements form a **hierarchy
 The sections, with their titles and content types, are on
 [[framework.req42]] and, where shared with arc42, on [[framework.commons]].
 Systems42 defines them. Where it differs from the original req42, Systems42 applies.
-For the requirement types of the IIBA, see `sys42/method/docs/methods/iiba-requirements.md`.
+For the requirement types of the BABOK Guide (IIBA), see `sys42/method/docs/methods/iiba-babok.md`.
 
 ## Checklist (Capture and Inspect: coverage)
 - [ ] Goals are explicit and framed ([[PAM]]/[[SMART]]) — no silent work without goals.

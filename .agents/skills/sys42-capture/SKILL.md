@@ -109,8 +109,8 @@ between tool calls. Every page you write below is captured **in the project lang
    Prefer extending an existing page over creating a near-duplicate — check
    `sys42/spec/index.md` first. When the source uses the term of an existing
    page, add the source to that page's `sources:`. When it uses another word
-   for the same thing ("cart" for *basket*), ask which word applies and put the
-   other one into `aliases:`.
+   for the same thing, ask which word applies and put the other one into
+   `aliases:`.
 
    The type page says what belongs on a page of the type and what deserves one.
    Read it before you decide, above all for resource and constraint,
@@ -246,7 +246,7 @@ between tool calls. Every page you write below is captured **in the project lang
    four questions:
    - **Missing?** A number, name, date, condition or rule that stands on no page.
    - **Changed?** A page that says it differently: wider, narrower or without
-     its condition ("within the country" is not "within the EU").
+     its condition.
    - **Invented?** Something on a page that neither the source nor an answer says.
    - **Not asked?** An open point that is neither answered nor an Issue. Ask it now
      and handle the answer as in step 6.

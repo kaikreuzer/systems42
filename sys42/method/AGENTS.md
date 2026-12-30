@@ -118,7 +118,7 @@ never block or silently rewrite. The human decides.
   IDs are stable and never reused. Filenames: `TYPE-NNN-kebab-title.md`.
 - **Links**: use Obsidian wikilinks `[[FEAT-002-checkout]]`. Every cross-reference
   is a real link so the graph view works. No bare prose references, no bare ID
-  in the frontmatter (`goal: ["[[GOAL-002-more-orders]]"]`, not `[GOAL-002]`)
+  in the frontmatter (`goal: ["[[GOAL-002-slug]]"]`, not `[GOAL-002]`)
   and no Markdown link to a wiki page. Only text outside the wiki uses Markdown
   links (see *Link every reference in what you write to the human*).
 - **Cite only stable targets.** A wiki page never cites an inbox file, neither
