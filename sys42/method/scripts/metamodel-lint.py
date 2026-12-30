@@ -856,7 +856,8 @@ def remind_of_final_check() -> None:
                                 capture_output=True, text=True, cwd=ROOT)
     except OSError:
         return
-    if status.returncode == 0 and any(line[:2] in ("??", "A ", "AM") for line in status.stdout.splitlines()):
+    if status.returncode == 0 and any(line[:2] in ("??", "A ", "AM") and "/SRC-" in line
+                                      for line in status.stdout.splitlines()):
         print("A capture is not committed yet. The lint cannot compare the pages with the original. If you have not\n"
               "done it, do the final check of the sys42-capture skill now: open the original again and look for what\n"
               "is missing, changed, invented or was never asked. Report the result, then commit.")

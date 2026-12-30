@@ -1246,6 +1246,15 @@ def test_reminds_of_the_final_check_until_the_capture_is_committed():
     assert done.returncode == 0 and reminder not in done.stdout, done.stdout + done.stderr
 
 
+def test_a_new_project_without_a_source_gets_no_reminder():
+    def setup(root):
+        _roadmap_fixtures(root)
+        subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+        (root / "sys42/spec/archive/sources/.gitkeep").touch()
+    r = _lint_copy(setup)
+    assert r.returncode == 0 and "final check" not in r.stdout, r.stdout + r.stderr
+
+
 def test_findings_name_the_page_with_the_rules():
     def setup(root):
         _fr(root, "FR-001-no-actor", "stereotype: use-case\nlevel: sea\nprimary-actor:\nuse-case-scope: \"[[BB-001-x]]\"\n")
