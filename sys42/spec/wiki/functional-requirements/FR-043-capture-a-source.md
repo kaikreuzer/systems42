@@ -19,7 +19,7 @@ lane: backbone
 order:
 goal: ["[[GOAL-002-reliable-specifications-faster]]", "[[GOAL-003-current-spec-at-near-zero-maintenance]]"]
 delivery: implemented
-delivery-checked: 2026-12-24T11:49:47+01:00
+delivery-checked: 2026-12-30T13:19:09+01:00
 ---
 
 # Capture a source
