@@ -28,6 +28,14 @@ Unreleased changes sit at the top until the next Starter Kit release.
   source records; an original that is missing under `origin:` or changed since
   its capture, or has no sha256; an ID without the prefix of its type. An existing wiki may show
   new findings.
+- **The lint checks the fields of every page type:** a missing title, status or
+  date, a status the type does not allow, a date that is not `YYYY-MM-DD`, a
+  field the type does not declare, and an Issue whose `resolved:` date does not
+  fit its status. Until now only some types were checked. An existing wiki may
+  show new findings.
+- **Capture and Resolve notice an interrupted run:** they show uncommitted
+  changes in the specification and ask whether to finish them first. Resolve
+  also says when the named Issue does not exist or is already decided.
 - **Inspect checks more:** two words for the same thing, terms without any
   relationship, `state: current` in a wiki where nothing is built, budgets that
   stand only on a constraint, and requirements without a goal. Its report lists

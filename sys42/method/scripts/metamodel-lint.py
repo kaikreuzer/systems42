@@ -31,6 +31,9 @@ raises when they drift, so this script diffs them:
   * goal, domain-term and functional-requirement pages: a known stereotype,
     only the fields of their type and stereotype; FR pages one of the
     stereotype's levels and their required fields;
+  * every page: title, status and the dates are filled, the status is one of
+    its type's lifecycle, dates are valid, only declared fields, required ones
+    filled; an Issue has a date in `resolved:` exactly when it is closed;
   * `translations` on any page: ISO 639-1 language codes, non-empty text;
   * sys42.yaml names the project language as an ISO 639-1 code;
   * diagram pages: the type's prefix or an old one, only declared fields,
@@ -415,8 +418,8 @@ def lint_resources(spec: dict) -> None:
             fail(f"{where}: frontmatter must be a mapping")
             continue
         kind = data.get("kind")
-        if kind not in kinds:
-            fail(f"{where}: kind is required and must be one of {', '.join(kinds)}")
+        if not empty(kind) and kind not in kinds:  # an empty one: lint_page_fields
+            fail(f"{where}: kind {kind} is not one of {', '.join(kinds)}")
 
         amount = data.get("amount")
         unit = data.get("unit")
@@ -436,12 +439,7 @@ def lint_resources(spec: dict) -> None:
                 for key, value in available.items():
                     if value is None:
                         continue
-                    text = str(value)
-                    try:
-                        valid = date.fromisoformat(text).isoformat() == text
-                    except ValueError:
-                        valid = False
-                    if not valid:
+                    if not is_date(value):
                         fail(f"{where}: available.{key} must be a date in YYYY-MM-DD format")
 
         members = data.get("members")
@@ -908,6 +906,71 @@ def lint_page_stereotypes(spec: dict, stereotypes: dict, model: "mmodel.Metamode
                  + (f" for stereotype {kind}" if kind else " without a stereotype"))
 
 
+# Types whose own check above reports undeclared fields and empty required ones.
+_FIELDS_CHECKED_ELSEWHERE = {"goal", "domain-term", "diagram", "functional-requirement", roadmap.TYPE}
+_FILLED_ON_EVERY_PAGE = ("id", "type", "title", "status", "created", "updated")
+
+
+def is_date(value: object) -> bool:
+    text = str(value)
+    try:
+        return date.fromisoformat(text).isoformat() == text
+    except ValueError:
+        return False
+
+
+def lint_page_fields(model: "mmodel.Metamodel") -> None:
+    """The fields every page has, whatever its type: filled, a status of the
+    type's lifecycle, valid dates, and on an Issue a `resolved:` date exactly
+    when it is closed. For a type without a check of its own also: only
+    declared fields, and the required ones filled."""
+    lifecycles = model.meta.get("lifecycles") or {}
+    paths = sorted((SPEC / "wiki").rglob("*.md")) if (SPEC / "wiki").is_dir() else []
+    paths += sorted(SOURCES.glob("SRC-*.md")) if SOURCES.is_dir() else []
+    for path in paths:
+        try:  # a page this check cannot read is lint_readable_frontmatter's concern
+            data = mmodel.load_yaml(path.read_text(encoding="utf-8"))
+        except (ValueError, yaml.YAMLError):
+            continue
+        if not data:
+            continue
+        where = repo_path(path)
+        for name in _FILLED_ON_EVERY_PAGE:
+            if empty(data.get(name)):
+                fail(f"{where}: field {name} is missing or empty")
+        type_name = str(data.get("type") or "")
+        spec = model.types.get(type_name)
+        if not spec:
+            if type_name:
+                fail(f"{where}: unknown type {type_name}")
+            continue
+        stereotype = str(data.get("stereotype") or "")
+        fields = model.fields(type_name, stereotype)
+        if type_name not in _FIELDS_CHECKED_ELSEWHERE:
+            for key in sorted(set(data) - model.allowed_keys(type_name, stereotype)):
+                fail(f"{where}: field {key} is not declared by {type_name}")
+            for field in fields:
+                if field.get("required") and empty(data.get(field["name"])):
+                    fail(f"{where}: required field {field['name']} is missing or empty")
+        status = data.get("status")
+        allowed = lifecycles.get(spec.get("lifecycle")) or []
+        if not empty(status) and allowed and status not in allowed:
+            fail(f"{where}: status {status} is not one of {', '.join(allowed)}")
+        dates = {"created", "updated"} | {f["name"] for f in fields if f.get("kind") == "date"}
+        for name in sorted(dates):
+            value = data.get(name)
+            if name == "decided" and is_date(f"{value}-01"):
+                continue  # only the month is known; asking for a day would make the author invent one
+            if not empty(value) and not is_date(value):
+                fail(f"{where}: {name} {value} is not a date in YYYY-MM-DD format")
+        if type_name == "issue" and not empty(status):
+            closed = status in ("resolved", "wontfix")
+            if closed and empty(data.get("resolved")):
+                fail(f"{where}: status is {status}, but resolved: has no date")
+            elif not closed and not empty(data.get("resolved")):
+                fail(f"{where}: resolved: has a date, but status is {status}")
+
+
 # Keys a metamodel page no longer carries (meta#140), and what replaced them.
 REMOVED_KEYS: dict[str, dict[str, str]] = {
     "type": {"block": "is gone: the framework section that lists the type is its section",
@@ -1235,6 +1298,7 @@ def main() -> int:
     if roadmap.TYPE in types:
         lint_roadmap(model)
 
+    lint_page_fields(model)
     lint_unique_ids(types)
     lint_translations()
     lint_old_names()

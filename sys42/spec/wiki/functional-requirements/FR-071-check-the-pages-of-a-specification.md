@@ -97,5 +97,4 @@ first. Then the lint follows.
 - **Parent:** [[FR-017-define-consistency-rules-as-checkable-guardrails|FR-017]].
 
 > [!note] Open points
-> - The lint does not check P4, P5 and P6.
-> - The lint checks P3 only for goals, domain terms, diagrams, functional requirements and roadmap entries. It does not report a missing title.
+> None.
