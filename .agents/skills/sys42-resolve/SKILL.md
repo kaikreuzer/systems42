@@ -15,7 +15,8 @@ If the human names no Issue, or one that does not exist or is already decided,
 say so, list the open ones and let the human choose.
 
 Before step 1, run `git status --short -- sys42/spec ':!sys42/spec/inbox'`. If
-it lists changes, show them and ask the human where they come from; do not guess.
+it lists changes, show them, ask the human where they come from, and wait for
+the answer before you write anything. Do not guess.
 
 - **From an interrupted Resolve run:** the human names its Issue. Complete what
   is missing from step 4 on.

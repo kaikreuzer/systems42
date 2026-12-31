@@ -41,8 +41,9 @@ source, in the order given, with one commit each.
 
 **Uncommitted changes.** Before you start, run
 `git status --short -- sys42/spec ':!sys42/spec/inbox'`. If it lists changes, show
-them and ask the human where they come from; do not guess. A new source record
-among them points to an interrupted capture.
+them, ask the human where they come from, and wait for the answer before you
+write anything. Do not guess: even when a new source record points to an
+interrupted capture, the human confirms it first.
 
 - **From an interrupted capture:** read the changed pages and the answers in the
   source record, ask only what is still missing, and go on at the first step
