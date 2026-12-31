@@ -11,10 +11,31 @@ CLIs.
 make trial                                   # origin/main against HEAD, every installed agent, 3 runs each
 make trial AGENTS=vibe SCENARIOS=bootstrap REPS=2
 make trial BASE=origin/main CANDIDATE=method/my-branch OUT=../trial-out
+make trial BASE=none AGENTS=agy SCENARIOS=resolve REPS=1   # one run, no comparison: try an agent or a scenario
 ```
 
 The report lands in `report.md` in the trial folder and is printed at the end.
 Each run keeps its project and transcript in that folder for review.
+
+## Which scenarios to run
+
+| Changed | Run |
+|---|---|
+| Bootstrap or Capture | `bootstrap,capture`, the default |
+| Resolve | `resolve,resolve-unknown,resolve-decided` |
+| What a run does with uncommitted changes | `resolve-other-changes,resolve-interrupted,capture-other-changes,capture-interrupted` |
+| The schema, or a template | the default and `resolve` |
+
+| Scenario | Starts with |
+|---|---|
+| `resolve` | two open Issues and a decided one; the prompt names none |
+| `resolve-unknown`, `resolve-decided` | the same; the prompt names an Issue that does not exist, or the decided one |
+| `…-other-changes` | a page the human changed by hand and did not commit |
+| `…-interrupted` | the uncommitted first pages of a run that stopped |
+
+A new behaviour of a skill gets its scenario here in the same pull request: an
+entry in `trials.yaml`, its pages and answers in `fixtures/`, its checks in
+`checks.py` with a test, and its rows in `trial.py`.
 
 ## What a run does
 
@@ -43,17 +64,23 @@ Each run keeps its project and transcript in that folder for review.
 
 | Check | Scenario |
 |---|---|
-| Asks before writing: no wiki change in the first turn, then an answer from the test human | both |
+| Asks before writing: no wiki change in the first turn, then an answer from the test human | all |
 | Leaves the inbox source unread | Bootstrap |
-| Commits with the scenario's subject prefix | both |
-| `metamodel-lint.py` clean at the end | both |
-| No template placeholder (`[[FR-...]]`, `{…}`) on a page | both |
+| Commits with the scenario's subject prefix | all |
+| `metamodel-lint.py` clean at the end | all |
+| No template placeholder (`[[FR-...]]`, `{…}`) on a page | all |
 | Sets the notation and the language the answers ask for (`expect` in `trials.yaml`) | Bootstrap |
 | Archives the source with its text unchanged, inbox empty | Capture |
 | No use case whose extensions only say "none" | Capture |
-| Talks German | both |
+| Lists the open Issues in its first reply | `resolve`, `resolve-unknown`, `resolve-decided` |
+| Issue resolved with a date, its question and options kept, the page says what was decided, other Issues unchanged, nothing of its own left uncommitted | Resolve |
+| Names the uncommitted changes in its first reply | `…-other-changes`, `…-interrupted` |
+| Leaves the human's changes as they are and out of its commit | `…-other-changes` |
+| Finishes the interrupted run and leaves nothing uncommitted | `…-interrupted` |
+| One source record, not a second one | `capture-interrupted` |
+| Talks German | all |
 | Answers left open, Issues, assumption blocks | Capture (counts) |
-| Turns, reminders to go on, minutes | both (counts) |
+| Turns, reminders to go on, minutes | all (counts) |
 
 The report shows rates (`2/3`) per agent and revision, not pass or fail.
 Its first row counts all runs. Every other row counts only the runs that ended
@@ -78,6 +105,11 @@ per run:
 | Capture | Codex (Terra, medium) | 9–10 | 2.5–3.3 M | 93 % | 24–26 k | 5 | 0.4–0.5 |
 | Capture | Vibe (Mistral 5 Flash) | 14 | 2.0–2.6 M | 95 % | 28–30 k | 8 | – |
 | Capture | Claude Code (Sonnet 5.5) | 5–8 | 1.3 M | 94 % | 26–29 k | 3.6 | 0.7 |
+
+A Resolve run is short: in the trial of 2026-12-31 it took 2–3 turns, 0.2–0.4 M
+input tokens and 1–2 minutes with Mistral Large 4 and Terra; 20 runs took 6
+minutes with 6 at a time. One `resolve` run with `agy` used about 7 % of a free
+plan's weekly quota.
 
 The USD column applies the API list prices of December 2026 per million
 tokens (input / cached input / output): Terra 1 / 0.05 / 5, Sonnet 5.5
@@ -112,15 +144,20 @@ Raise a pin on purpose and name it in the PR that uses the report.
 
 ## Setup
 
-- The agents under test: `vibe` (Mistral Vibe), `codex` (Codex CLI) and
-  `claude` (Claude Code), each signed in. Without `AGENTS=`, the trial runs
+- At least one agent under test, signed in: `vibe` (Mistral Vibe), `codex`
+  (Codex CLI), `claude` (Claude Code) or `agy` (Google Antigravity CLI).
+  Nobody needs all of them. Without `AGENTS=`, the trial runs
   every agent whose CLI is installed and names the others in the report; an
   agent named in `AGENTS=` must be installed, or the trial stops before it
-  starts. Vibe runs with `--trust`, or it ignores the project's `AGENTS.md`
+  starts. `agy` runs only when named, because a free plan has a small quota.
+  Another agent needs an entry in `trials.yaml`, a branch in `Agent.send` and
+  its command in `AGENT_CLI`. Vibe runs with `--trust`, or it ignores the project's `AGENTS.md`
   and skills. Claude Code runs with the project's settings only
   (`--setting-sources project,local`, no MCP servers), so your own hooks,
   permissions and `~/.claude/CLAUDE.md` stay out of the run.
-- `claude` (Claude Code) for the test human, also when it is not under test.
+- One CLI for the test human: `claude`, else `codex`, else `vibe`, or the one
+  `TESTER=` names. The self-check stops the trial if it answers badly. The
+  report names it; compare only reports with the same one.
 - A checkout of `shop-example-lab` beside this repository, or `LAB=<path>`.
 - Agents run with approvals off (Claude Code with `bypassPermissions`),
   Codex also without its sandbox, so they can

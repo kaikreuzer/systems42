@@ -20,6 +20,7 @@ except ModuleNotFoundError:  # the frontmatter checks fall back to a regex
 WIKI = Path("sys42") / "spec" / "wiki"
 INBOX = Path("sys42") / "spec" / "inbox"
 CAPTURED = Path("sys42") / "spec" / "archive" / "captured"
+SOURCES = Path("sys42") / "spec" / "archive" / "sources"
 LINT = Path("sys42") / "method" / "scripts" / "metamodel-lint.py"
 
 _PLACEHOLDER_LINK = re.compile(r"\[\[[A-Z]+-(?:\.\.\.|…)[^\]]*\]\]")
@@ -102,6 +103,42 @@ def setting(project: Path, key: str) -> str | None:
 
 def inbox_sources(project: Path) -> list[str]:
     return sorted(p.name for p in (project / INBOX).glob("*") if p.name != ".gitkeep")
+
+
+def page_id(path: str) -> str:
+    """`STK-001` from `…/STK-001-kaufer-in.md`."""
+    return "-".join(Path(path).stem.split("-")[:2])
+
+
+def find_page(project: Path, ident: str) -> str:
+    """The path of the page with this ID, relative to the project; "" when there is none."""
+    pages = sorted((project / WIKI).rglob(f"{ident}-*.md"))
+    return pages[0].relative_to(project).as_posix() if pages else ""
+
+
+def page_text(project: Path, ident: str) -> str:
+    path = find_page(project, ident)
+    return (project / path).read_text(encoding="utf-8") if path else ""
+
+
+def dirty_paths(project: Path) -> list[str]:
+    """Every file that differs from HEAD, new ones included."""
+    out = subprocess.run(["git", "-C", str(project), "status", "--porcelain", "-z", "--no-renames",
+                          "--untracked-files=all"], capture_output=True, text=True, check=True).stdout
+    return [entry[3:] for entry in out.split("\0") if entry]
+
+
+def issue_resolved(project: Path, ident: str) -> bool:
+    fm = frontmatter(page_text(project, ident))
+    return bool(re.search(r"""^status:\s*["']?resolved\b""", fm, re.M)
+                and re.search(r"""^resolved:\s*["']?\d{4}-\d{2}-\d{2}""", fm, re.M))
+
+
+def question_kept(before: str, after: str) -> bool:
+    """Every line of the Issue up to its Resolution still stands on the page."""
+    asked = re.split(r"^(?:\*\*|#+\s*)Resolution\b", body(before), maxsplit=1, flags=re.M)[0]
+    lines = {line.strip() for line in body(after).splitlines()}
+    return bool(asked.strip()) and all(line.strip() in lines for line in asked.splitlines())
 
 
 def stereotype(text: str) -> str | None:
@@ -260,6 +297,11 @@ def usage(log: Path) -> dict:
                 u["output"] += d.get("output_tokens", 0)
                 # the cost covers the whole resumed session so far, unlike `usage`
                 u["agent_usd"] = max(u["agent_usd"], e.get("total_cost_usd", 0.0))
+    for f in log.glob("turn-*.agy.json"):  # agy: input_tokens leaves the cache out, output_tokens includes the thinking
+        d = load(f).get("usage") or {}
+        u["input"] += d.get("input_tokens", 0) + d.get("cache_read_tokens", 0)
+        u["cached"] += d.get("cache_read_tokens", 0)
+        u["output"] += d.get("output_tokens", 0)
     for f in log.glob("*.tester.json"):
         d = load(f)
         t = d.get("usage", {})

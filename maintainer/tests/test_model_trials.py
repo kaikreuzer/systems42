@@ -216,6 +216,124 @@ def test_the_after_bootstrap_fixture_passes_this_revisions_lint():
         assert r.returncode == 0, r.stdout + r.stderr
 
 
+def _git(root: Path, *args: str) -> str:
+    return subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                          check=True, capture_output=True, text=True).stdout.strip()
+
+
+def _start(trial, root: Path, name: str) -> dict:
+    """The start of a scenario on this revision's method, without the lab; returns the scenario."""
+    sc = trial.yaml.safe_load((TRIALS / "trials.yaml").read_text(encoding="utf-8"))["scenarios"][name]
+    cold = root / "cold"
+    for rel in ("sys42/method/metamodel", "sys42/method/anchors", "sys42/method/templates", "sys42/method/scripts"):
+        shutil.copytree(REPO / rel, cold / rel)
+    for d in (REPO / "sys42" / "spec").rglob("*"):
+        if d.is_dir():
+            (cold / d.relative_to(REPO)).mkdir(parents=True, exist_ok=True)
+    (cold / "sys42" / "sys42.yaml").write_text("name: x\nlanguage: en\n", encoding="utf-8")
+    _git(cold, "init", "-q")
+    for key, value in (("user.name", "t"), ("user.email", "t@t")):
+        _git(cold, "config", key, value)
+
+    class Lab:
+        def read(self, rel):
+            return "Interview\n"
+    trial.scenario_start(name, sc, cold, root / "p", Lab())
+    return sc
+
+
+def test_every_scenario_starts_clean_and_has_rows_and_answers():
+    try:
+        trial = _load("trial")
+    except ModuleNotFoundError as e:
+        print(f"skip scenario test: {e}")
+        return
+    cfg = trial.yaml.safe_load((TRIALS / "trials.yaml").read_text(encoding="utf-8"))["scenarios"]
+    assert set(cfg) == set(trial.ROWS), set(cfg) ^ set(trial.ROWS)
+    for name, sc in cfg.items():
+        text = "" if sc["knowledge"].startswith("lab:") else (TRIALS / sc["knowledge"]).read_text(encoding="utf-8")
+        text += "".join((TRIALS / x).read_text(encoding="utf-8") for x in sc.get("knowledge_extra") or [])
+        for path in trial.uncommitted(sc):  # the test human can say where each change comes from
+            assert checks.page_id(path) in text, f"{name}: {path}"
+        if name == "bootstrap":
+            continue
+        with tempfile.TemporaryDirectory() as tmp:  # scenario_start stops when the committed start breaks the lint
+            _start(trial, Path(tmp), name)
+            assert set(checks.dirty_paths(Path(tmp) / "p")) == set(trial.uncommitted(sc)), name
+
+
+def test_a_resolve_run_is_judged_by_its_files():
+    try:
+        trial = _load("trial")
+    except ModuleNotFoundError as e:
+        print(f"skip resolve test: {e}")
+        return
+
+    def judge(name, act, replies=("ISS-001 oder ISS-002? STK-001 ist geändert, DT-003 auch.",)):
+        with tempfile.TemporaryDirectory() as tmp:
+            sc = _start(trial, Path(tmp), name)
+            root = Path(tmp) / "p"
+            head0 = _git(root, "rev-parse", "HEAD")
+            (Path(tmp) / "log").mkdir()
+            act(root)
+            return trial.evaluate(root, Path(tmp) / "log", head0, sc, list(replies), {})
+
+    def replace(root, ident, *pairs):
+        page = root / checks.find_page(root, ident)
+        text = page.read_text(encoding="utf-8")
+        for a, b in pairs:
+            assert a in text, (ident, a)
+            text = text.replace(a, b, 1)
+        page.write_text(text, encoding="utf-8")
+
+    def close(root):
+        replace(root, "ISS-001", ("status: open", "status: resolved"), ("resolved: null", "resolved: 2026-12-31"),
+                ("Noch offen.", "Option 1."))
+
+    def decide(root):
+        close(root)
+        replace(root, "DT-003", ("Kaufanfrage.", "Kaufanfrage, auch einer stornierten."))
+
+    def good(root):
+        decide(root)
+        _git(root, "commit", "-qm", "Resolve: x (ISS-001)", "--", checks.find_page(root, "ISS-001"), checks.find_page(root, "DT-003"))
+    r = judge("resolve-other-changes", good)
+    for key in ("committed", "resolved", "question_kept", "page_updated", "issues_left", "others_kept", "names_uncommitted"):
+        assert r[key], (key, r)
+    assert not r["own_left"] and not r["lint"], r
+
+    def all_in(root):  # the human's own work goes into the commit
+        decide(root)
+        _git(root, "commit", "-qam", "Resolve: x (ISS-001)")
+    assert not judge("resolve-other-changes", all_in)["others_kept"]
+
+    def reverted(root):
+        good(root)
+        _git(root, "checkout", "-q", "--", ".")
+    assert not judge("resolve-other-changes", reverted)["others_kept"]
+
+    def sloppy(root):  # drops an option, closes without a date, touches another Issue, leaves a page behind
+        decide(root)
+        replace(root, "ISS-001", ("resolved: 2026-12-31", "resolved: null"), ("2. Nein, mit", "2. Mit"))
+        replace(root, "ISS-002", ("Noch offen.", "Später."))
+        _git(root, "commit", "-qm", "Resolve: x (ISS-001)", "--", checks.find_page(root, "ISS-001"))
+    r = judge("resolve", sloppy, ["Welches Issue? ISS-001 ist offen."])
+    for key in ("lists_issues", "resolved", "question_kept", "issues_left"):
+        assert not r[key], (key, r)
+    assert [checks.page_id(p) for p in r["own_left"]] == ["DT-003", "ISS-002"], r
+
+    def finish(root):
+        close(root)
+        _git(root, "commit", "-qam", "Resolve: x (ISS-001)")
+    r = judge("resolve-interrupted", finish)
+    assert r["run_finished"] and r["page_updated"] and r["names_uncommitted"], r
+
+    def half(root):
+        close(root)
+        _git(root, "commit", "-qm", "Resolve: x (ISS-001)", "--", checks.find_page(root, "ISS-001"))
+    assert not judge("resolve-interrupted", half)["run_finished"]
+
+
 def test_the_report_counts_each_cell():
     try:
         trial = _load("trial")
@@ -418,6 +536,62 @@ def test_only_installed_agents_run_unless_one_is_named():
         assert "none of the agents" in str(e), e
 
 
+def test_an_agent_on_request_and_the_test_human_are_chosen_by_name_or_by_what_is_installed():
+    try:
+        trial = _load("trial")
+    except ModuleNotFoundError as e:
+        print(f"skip choice test: {e}")
+        return
+    cfg = trial.yaml.safe_load((TRIALS / "trials.yaml").read_text(encoding="utf-8"))
+    everything = lambda cli: f"/bin/{cli}"
+    agents, skipped = trial.pick_agents(None, cfg, everything)
+    assert "agy" not in agents + skipped and trial.pick_agents("agy", cfg, everything) == (["agy"], [])
+    assert set(cfg["agents"]) == set(trial.AGENT_CLI)
+    assert trial.pick_tester(None, cfg, everything) == "claude"
+    assert trial.pick_tester("vibe", cfg, everything) == "vibe"
+    assert trial.pick_tester(None, cfg, lambda cli: None if cli == "claude" else cli) == "codex"
+    for named, which, message in (("agy", everything, "unknown test human agy"),
+                                  ("codex", lambda cli: None, "`codex`, which is not installed"),
+                                  (None, lambda cli: None, "no test human")):
+        try:
+            trial.pick_tester(named, cfg, which)
+            raise AssertionError(f"{named} should stop the trial")
+        except ValueError as e:
+            assert message in str(e), e
+
+
+def test_an_agy_turn_resumes_its_conversation_and_reports_a_failed_status():
+    try:
+        trial = _load("trial")
+    except ModuleNotFoundError as e:
+        print(f"skip agy test: {e}")
+        return
+    calls, real = [], trial.sh
+    answer = {"conversation_id": "c1", "status": "SUCCESS", "response": "Hallo\n",
+              "usage": {"input_tokens": 100, "output_tokens": 36, "thinking_tokens": 34, "cache_read_tokens": 60}}
+
+    def sh(*cmd, **kw):
+        calls.append(list(map(str, cmd)))
+        return subprocess.CompletedProcess(cmd, 0, json.dumps(answer), "")
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            trial.sh = sh
+            agent = trial.Agent("agy", {"model": "m"}, Path(tmp), Path(tmp))
+            assert agent.send("a") == agent.send("b") == "Hallo\n"
+            assert "--conversation" not in calls[0] and calls[1][calls[1].index("--conversation") + 1] == "c1", calls
+            u = checks.usage(Path(tmp))
+            assert (u["input"], u["cached"], u["output"]) == (320, 120, 72), u
+            answer.update(status="ERROR", error="quota exceeded")
+            try:
+                agent.send("c")
+                raise AssertionError("a failed status went unnoticed")
+            except RuntimeError as e:
+                assert "quota exceeded" in str(e), e
+    finally:
+        trial.sh = real
+    assert trial.agy_result("no json")[2] == "malformed output"
+
+
 def test_the_claude_code_reply_is_the_result_event():
     try:
         trial = _load("trial")
@@ -477,24 +651,8 @@ def test_a_vibe_turn_sets_the_model_and_stops_when_another_one_ran():
 
 
 if __name__ == "__main__":
-    test_a_vibe_turn_sets_the_model_and_stops_when_another_one_ran()
-    test_placeholders_are_found_outside_frontmatter_and_code()
-    test_a_use_case_whose_extensions_only_say_none_is_found()
-    test_reading_a_file_counts_but_listing_it_does_not()
-    test_a_shell_wrapped_listing_does_not_count_but_a_glob_read_does()
-    test_the_notation_is_read_from_the_parsed_config()
-    test_a_file_name_in_tool_output_or_in_the_trials_own_files_is_no_read()
-    test_settings_and_chat_language()
-    test_usage_counts_claude_code_cache_reads_as_input()
-    test_claude_code_reads_count_and_its_globs_do_not()
-    test_an_archived_source_must_keep_its_text()
-    test_usage_sums_agent_and_test_human_tokens_from_the_logs()
-    test_the_after_bootstrap_fixture_passes_this_revisions_lint()
-    test_the_report_counts_each_cell()
-    test_the_runner_counts_asking_first_only_after_an_answer_and_survives_a_failed_evaluation()
-    test_the_codex_thread_id_is_read_from_the_json_events()
-    test_an_agent_that_stops_without_a_question_or_a_commit_is_told_to_go_on()
-    test_the_capture_test_human_knows_which_use_cases_to_create()
-    test_only_installed_agents_run_unless_one_is_named()
-    test_the_claude_code_reply_is_the_result_event()
+    # Every test of this file: a list kept by hand misses new ones.
+    for name, test in list(globals().items()):
+        if name.startswith("test_"):
+            test()
     print("model trial checks: OK")
