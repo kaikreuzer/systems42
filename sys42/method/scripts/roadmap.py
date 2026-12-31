@@ -173,8 +173,11 @@ def check_entries(entries: dict[Path, Page], pages: dict[str, Page], model: mm.M
                 problems.append(f"{path}: uses must list links to existing resources")
 
         targets = fields.get("targets")
+        if kind == "release" and (targets is None or targets == []):
+            continue  # an outlook: the release is planned, its requirements are not written yet
         if not isinstance(targets, list) or not targets:
-            problems.append(f"{path}: targets must list at least one linked requirement or building block")
+            problems.append(f"{path}: targets must list at least one linked requirement or building block; "
+                            "only a release may still be empty")
             continue
         target_types = set()
         for target in targets:

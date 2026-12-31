@@ -12,6 +12,48 @@ Unreleased changes sit at the top until the next Starter Kit release.
 
 ## [Unreleased]
 
+### Added
+- **A guide for readers who know the BABOK Guide of the IIBA:**
+  `docs/methods/iiba-babok.md` shows where business, stakeholder,
+  solution and transition requirements go in Systems42.
+- **A resource can be a driver:** `drivers:` of a decision record and a
+  solution strategy also takes a `resource` page, such as a budget or the time
+  available for maintenance.
+- **The lint finds ten more mistakes** that a page made by an agent often has:
+  a bare ID instead of a wikilink in a relation field (`goal: [GOAL-002]`), with
+  the links to write; a Markdown link to a wiki page; a measure without its
+  number ("in under X minutes"); an empty section or a placeholder left in a
+  source record; the frontmatter written twice; a link in `sources:` without
+  quotes; frontmatter that is missing or cannot be read; an original in the folder of the
+  source records; an original that is missing under `origin:` or changed since
+  its capture, or has no sha256; an ID without the prefix of its type. An existing wiki may show
+  new findings.
+- **Inspect checks more:** two words for the same thing, terms without any
+  relationship, `state: current` in a wiki where nothing is built, budgets that
+  stand only on a constraint, and requirements without a goal. Its report lists
+  every check with its result or "not run", and its Issues name an owner.
+
+### Changed
+- **Capture ends with a final check** of the pages against the original: what is
+  missing, changed, invented or was never asked. The report names what it
+  corrected. A clean lint reminds of the check while the capture is not
+  committed, because a smaller model forgets it in a long run.
+- **A release may have no targets yet.** It is an outlook until its requirements
+  are written. The lint accepts it, and Inspect names it as a hint.
+- **Behaviour of a later release is a requirement or an extension of its own,**
+  assigned to that release. Inspect no longer reports requirements of different
+  releases as a contradiction.
+- **Type pages say more about what deserves a page:** every release a source
+  names, decisions with rejected alternatives, few and large building blocks,
+  the goal of a requirement, and how to write a recurring amount.
+- **The Q42 anchor has a coverage checklist:** Capture asks about each quality
+  dimension that neither the wiki nor the source mentions.
+- **Resolve gives options and a recommendation,** checks what the answer does to
+  the requirement, searches the whole wiki for a replaced value, and keeps the
+  original question on the Issue.
+- **Implement proposes the architecture `state:`** when it records a delivery.
+- **Every run ends with the lint and `git status`** (`AGENTS.md`, *Finish a run*).
+
 ## [0.9.0] - 2026-12-29
 
 ### Added

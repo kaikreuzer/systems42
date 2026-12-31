@@ -12,7 +12,9 @@ and warns when the wiki's version is not among them.
 **When the version goes up.** One step whenever a dashboard or a synced
 project has to react: a type, field, relation, framework section or projection
 is added, removed or renamed, or the meaning of a projection changes. Wording, examples and documentation do not
-change the version. Each step gets an entry in `CHANGELOG.md` that names what
+change the version. A further allowed target for an existing relation does not
+change it either, as long as existing pages stay valid and an older dashboard
+still shows them correctly. Each step gets an entry in `CHANGELOG.md` that names what
 changed, and a frozen migration step that `update` runs in order. A step that
 has no project files to rebuild, such as an added type, is empty.
 

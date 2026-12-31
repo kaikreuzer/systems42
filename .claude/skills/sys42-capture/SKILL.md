@@ -50,7 +50,7 @@ Read the vault's `AGENTS.md` (schema, conventions, ID scheme) and skim
 > 2b. Input that does not fit becomes questions or Issues for a human to answer (→ resolve).
 
 Steps 1–2 below realise loop step 1, steps 3–5 realise 2a, step 6 realises 2b.
-Steps 7–9 are the bookkeeping that keeps the wiki navigable.
+Steps 7–10 check the result and keep the wiki navigable.
 
 ## Before you capture — mandatory: the opening round
 
@@ -107,7 +107,14 @@ between tool calls. Every page you write below is captured **in the project lang
    quality-requirement / constraint / resource / roadmap-entry / building-block /
    solution-strategy / runtime-scenario / deployment-node / crosscutting-concept).
    Prefer extending an existing page over creating a near-duplicate — check
-   `sys42/spec/index.md` first.
+   `sys42/spec/index.md` first. When the source uses the term of an existing
+   page, add the source to that page's `sources:`. When it uses another word
+   for the same thing, ask which word applies and put the other one into
+   `aliases:`.
+
+   The type page says what belongs on a page of the type and what deserves one.
+   Read it before you decide, above all for resource and constraint,
+   decision-record, roadmap-entry and building-block.
 5. **Write / update pages.** Create every new page with
    `python3 sys42/method/scripts/new-page.py <type> --title "…" [--stereotype <s>] [--level <l>] [--parent <ID>]…`;
    never assemble one by hand. For a functional requirement, decide its
@@ -161,8 +168,10 @@ between tool calls. Every page you write below is captured **in the project lang
    answer supports goes into a `> [!assumption]` block, or is left out.
 6. **Ask first, then flag.** Every contradiction with existing content, gap,
    ambiguity, untestable quality goal or missing stakeholder is a **question
-   before it is an Issue.** Collect them all and put them to the human in a
-   **closing round**:
+   before it is an Issue.** Also go through the coverage checklists in
+   `sys42/method/anchors/q42.md` and `sys42/method/anchors/req42.md`. Ask about
+   every gap they show, too. Collect all questions and put them to the human in
+   a **closing round**:
 
    - **One message, every question that can be asked now.** Number them. Each
      names the page or claim it concerns, lays out the options where there
@@ -223,20 +232,33 @@ between tool calls. Every page you write below is captured **in the project lang
 7. **Update index.** Add/adjust entries in `sys42/spec/index.md` under the right type heading.
    A decision record the session produced goes under **Decisions** like any other type.
    When a source gives the *reason* for a decision, fill its
-   `drivers:` with the goals, use cases, FRs, QRs or constraints named — linked,
-   not restated. On a building block, `drivers:` takes only QRs and constraints. Building blocks follow [[arc42]] section 5: one page per block,
+   `drivers:` with the goals, use cases, FRs, QRs, constraints or resources named —
+   linked, not restated. On a building block, `drivers:` takes only QRs and constraints. Building blocks follow [[arc42]] section 5: one page per block,
    `parent:` for the level, `uses:` for dependencies.
-8. **Archive the source.** Move the captured original from the inbox `sys42/spec/inbox/`
+8. **Archive the source.** Never edit the original: answers of the human go into the
+   source record. Move the captured original from the inbox `sys42/spec/inbox/`
    to **`sys42/spec/archive/captured/`** and update the `SRC-NNN` `origin:` to its new path. This keeps
    the inbox to *un-captured* sources only; the file's content (and thus its sha256) is
    unchanged, so drift detection still resolves it via `origin:`. Sources with no file
    (e.g. a verbal interview) skip this.
-9. **Lint, then commit.** Run `python3 sys42/method/scripts/metamodel-lint.py`
+9. **Final check.** Open the original and every page of this run again; do not
+   work from memory. Go through the original sentence by sentence and answer
+   four questions:
+   - **Missing?** A number, name, date, condition or rule that stands on no page.
+   - **Changed?** A page that says it differently: wider, narrower or without
+     its condition.
+   - **Invented?** Something on a page that neither the source nor an answer says.
+   - **Not asked?** An open point that is neither answered nor an Issue. Ask it now
+     and handle the answer as in step 6.
+
+   Correct the pages. The lint cannot see any of this.
+10. **Lint, then commit.** Run `python3 sys42/method/scripts/metamodel-lint.py`
    and fix every finding on the pages of this run. Run it again until none is
    left, and tell the user about any finding you cannot fix. Then make one
    commit for the capture, the archiving included, subject
    `Capture: <source title> (<SRC-NNN>, <main IDs>)`. The body, if any, lists the
-   pages created or updated and the Issues raised.
+   pages created or updated and the Issues raised. `git status` then shows
+   nothing of this run, the moved source included.
 
 ## Quality bar
 A single capture commonly touches 8–15 pages. If it touched only the source record,
@@ -253,6 +275,7 @@ decisions, and one commit `Capture: <title> (…)` holds the run.
 Then report to the human, keeping these apart — never lump them under "still open":
 
 - **Created** and **updated** pages.
+- **Final check** — what you corrected under each of the four questions, or "nothing".
 - **Open decisions** — Issues with `status: open` this capture raised or touched.
   They are recorded; what is missing is the decision. Name who decides.
 - **Parked follow-ups** — work deliberately deferred (e.g. schema changes waiting

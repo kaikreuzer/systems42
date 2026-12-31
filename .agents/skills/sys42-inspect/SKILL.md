@@ -34,12 +34,28 @@ and skip the checks below.
 
 ## Checks
 
+Work through all of them in one run, in this order, and keep the result of each
+for the report. A check is "not run" only when a tool or a file it needs is
+missing. A large wiki or a long list is no reason: read the pages folder by
+folder and go on. Do not end the turn with checks left, and do not commit before
+the last one.
+
 - **Contradictions** — claims that conflict across pages. Open an `ISS-NNN`
   (kind: contradiction) with both sides quoted; do not pick a winner.
+  Requirements or extensions assigned to different releases may differ: that is
+  no contradiction.
 - **Stale claims** — pages a newer source has superseded. Flag and propose update.
-- **Orphans** — pages with no inbound wikilinks; decide link or deprecate.
+- **Orphans** — pages with no inbound wikilinks; decide link or deprecate. An
+  Issue needs none.
 - **Domain terms** — apply [[rule.structure-needs-stereotype]] and
   [[rule.one-term-per-meaning]]. Ask before changing a term’s classification.
+  Look for two words for the same thing. For each domain term, stakeholder and
+  building block, name the other words people use for it and search
+  `sys42/spec/wiki/` for each. A word that is in use but is neither the title
+  nor an alias is a finding. Look also for one word with two meanings.
+  Name every entity that has no relationship from or to another term, and every
+  attribute that holds a list of things with fields of their own: it is
+  usually a missing term.
 - **Missing pages** — concepts referenced but with no page (domain terms used
   but undefined, stakeholders mentioned but not profiled).
 - **Broken links and inbox citations** — `metamodel-lint.py` reports every
@@ -60,6 +76,14 @@ and skip the checks below.
 - **Untestable quality requirements** — any `QR-NNN` with `testable: false` or no
   quantified measure → Issue.
 - **Unsourced claims** — assertions with empty `sources:` and no `> [!assumption]`.
+  Search the captured originals for the claim before you call it unsourced.
+- **Architecture state** — `state: current` means in use today. In a wiki
+  without any functional requirement at `delivery: implemented` or `partial`,
+  ask the human about every architecture page that says `current`.
+- **Empty releases** — name each release without `targets` in the report as a
+  hint. It is an outlook, no finding, and needs no Issue.
+- **Budgets and time** — an amount, a time window or a deadline that is
+  available to the project but appears only on a constraint is missing in R4.
 - **Page history and open points** — pages that tell how they came about: a
   History section, dated notes such as "(human, 2026-10-13)", a former name
   in the text instead of `aliases:` (`sys42/method/writing-style.md`). An Open
@@ -70,10 +94,12 @@ and skip the checks below.
   content of such a note in the page body; for a missing block, propose
   adding it; for an open point on an `accepted` page, propose an Issue or
   `review`.
-- **Source drift** — recompute sha256 for each `SRC-NNN` against the file at its
-  `origin:` path (archived sources live in `sys42/spec/archive/captured/`); mismatch means
-  the captured original changed after capture → re-capture. A missing file at `origin:` is itself
-  an Issue.
+- **Source drift** — the lint compares every original in
+  `sys42/spec/archive/captured/` with the sha256 of its `SRC-NNN`; take its
+  findings. Recompute the sha256 yourself only for an `origin:` file elsewhere
+  in the repository; a difference in line endings alone is no drift. A mismatch
+  means the original changed after capture → re-capture. A missing file at
+  `origin:` is itself an Issue.
 - **Requirement delivery drift** — run `python3 sys42/method/scripts/delivery.py`.
   For pages with `delivery: implemented` or `partial`, compare the current FR
   with its latest committed active-delivery baseline while ignoring `delivery`
@@ -98,7 +124,8 @@ and skip the checks below.
   minimal guarantee is stated (FR-024). Missing content is a finding, never a
   rewrite.
 - **Coverage gaps** — Agile features with no stories; Cockburn use-case
-  requirements with no acceptance path.
+  requirements with no acceptance path; functional requirements with an empty
+  `goal:`, unless the page says it is an enabler. Propose the goal.
 - **Actors in text and fields** — every actor that a use case's text names as
   taking part, even without a link, is in an actor field, and every supporting
   actor acts in a step. The lint finds only actors that a step links. Propose
@@ -132,7 +159,11 @@ and skip the checks below.
 
 ## Output
 1. An **inspection report** presented in chat (or filed as a wiki page if lasting).
-2. New/updated `ISS-NNN` for every finding worth tracking.
+   It lists every check above by name, each with its findings, "nothing found"
+   or "not run" with the tool or file that is missing.
+2. New/updated `ISS-NNN` for every finding worth tracking, each with an `owner:`:
+   the stakeholder who can decide it. Leave it empty only when the wiki names
+   nobody who could, and say so in the report.
 3. Auto-fix only high-confidence, mechanical issues (exact-match broken link to an
    existing page). Everything judgmental → queue as an Issue for the human.
 4. Commit as `Inspect: <scope> (<n> findings, ISS-NNN, …)`.

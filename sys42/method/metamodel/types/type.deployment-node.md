@@ -44,7 +44,7 @@ The deployment diagram is projected from `parent:`, `hosts:` and `connects:` —
 - `hosts:` `[[BB-...]]` deployed here
 - `connects:` - {to: "`[[DN-...]]`", protocol: "HTTPS", note: "optional"} (also `[[EIF-...]]`)
 - `decisions:` `[[DR-...]]` behind this node; they name the requirements
-- `state:` outdated | current | planned | target; empty = target
+- `state:` `planned` for anything decided but not built yet, `current` only for what is in use today, `outdated` for what is no longer in use, `target` for the intended end state; empty = target
 - `stereotype:` environment (groups nodes, runs nothing) | host (a machine with an OS) | container (runs building blocks on a host) | service (infrastructure someone else runs for you)
 - `parent:` `[[DN-...]]` the enclosing node; empty = level 1
 - `technology:` optional: product and version, e.g. PostgreSQL 16; sizing goes in the body
