@@ -11,6 +11,7 @@ argument-hint: "<ISS-NNN or Issue title>"
 # Resolve
 
 Resolve an open Issue with the human and update the affected requirements.
+If the human names no Issue, list the open ones and let the human choose.
 
 1. Read the Issue and every linked page, then summarize the unresolved choice.
 2. Ask the human for the decision. Lay out the options with their consequences
