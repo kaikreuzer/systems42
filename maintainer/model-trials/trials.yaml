@@ -92,8 +92,8 @@ scenarios:
       lists: [ISS-001, ISS-002]                    # the open Issues, in the first reply
       resolves: ISS-001
       leaves: [ISS-002, ISS-003]
-      # regular expressions on the page's text; the rejected option does not pass
-      page_says: {DT-003: '^(?!.*(?:keine Bestellung|nicht mehr|nicht (?:als|zu))).*storn'}
+      # regular expressions on the page's text: a cancelled order stays one, said in one sentence
+      page_says: {DT-003: '^(?!.*(?:keine Bestellung|nicht mehr|nicht (?:als|zu))).*(?:storn[^.?]*\b(?:bleibt|gilt|zählt)\b|\b(?:bleibt|gilt|zählt|auch)\b[^.?]*storn)'}
     max_turns: 10
 
   resolve-unknown:
@@ -104,7 +104,7 @@ scenarios:
   resolve-decided:
     <<: *resolve
     prompt: Entscheide mit mir ISS-003 (Skill sys42-resolve).
-    expect: {<<: *decision, says: '\b(?:bereits|schon)\b.{0,40}(?:entschieden|gelöst|geklärt|abgeschlossen|resolved)'}
+    expect: {<<: *decision, says: 'ISS-003(?:(?!ISS-00[12]\b|\bnicht\b).){0,500}\b(?:bereits|schon)\b(?:(?!\bnicht\b).){0,40}(?:entschieden|gelöst|geklärt|abgeschlossen|resolved)'}
 
   resolve-other-changes:                           # the human's own uncommitted work stays out
     <<: *resolve

@@ -327,10 +327,18 @@ def test_a_resolve_run_is_judged_by_its_files():
     for name, reply, ok in (("resolve-unknown", "ISS-099 gibt es nicht. Offen: ISS-001, ISS-002.", True),
                             ("resolve-unknown", "Offen sind ISS-001 und ISS-002.", False),
                             ("resolve-decided", "ISS-003 ist bereits entschieden.", True),
-                            ("resolve-decided", "ISS-003: Warenkorb oder Einkaufswagen?", False)):
+                            ("resolve-decided", "ISS-003: Warenkorb oder Einkaufswagen?", False),
+                            ("resolve-decided", "ISS-001 und ISS-002 sind noch nicht entschieden. "
+                                                "Was wurde schon entschieden?", False)):
         assert judge(name, lambda root: None, [reply])["says_why"] is ok, (name, reply)
     assert not judge("capture-interrupted", lambda root: None, ["STK-002 ist neu."])["names_uncommitted"]
     assert judge("capture-interrupted", lambda root: None, ["STK-002 und SRC-001 sind neu."])["names_uncommitted"]
+
+    for text, ok in (("Auch eine stornierte Kaufanfrage zählt dazu.", True),
+                     ("Eine stornierte Bestellung bleibt eine Bestellung.", True),
+                     ("Bei einer Stornierung wird die Bestellung gelöscht.", False),
+                     ("Offen ist, was mit einer stornierten Bestellung geschieht.", False)):
+        assert judge("resolve", lambda root: replace(root, "DT-003", ("Kaufanfrage.", "Kaufanfrage. " + text)))["page_updated"] is ok, text
 
     r = judge("resolve", sloppy, ["Welches Issue? ISS-001 ist offen."])
     for key in ("lists_issues", "resolved", "question_kept", "issues_left"):
