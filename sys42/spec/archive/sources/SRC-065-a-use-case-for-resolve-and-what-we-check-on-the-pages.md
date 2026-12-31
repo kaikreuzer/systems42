@@ -29,4 +29,4 @@ Note with decisions of Peter Gerstbach: Resolve is described as a use case, and 
 2. **[[ACT-003-resolve|ACT-003]].** It gets the note "Planned replacement", as [[ACT-001-capture|ACT-001]] has. Only [[FR-028-resolve-open-issues-with-the-ai|FR-028]] is maintained.
 3. **Does P3 cover the fields every page needs, such as the title?** Yes.
 4. **The named Issue does not exist or is already decided ([[FR-028-resolve-open-issues-with-the-ai|FR-028]]).** Systems42 says so and lists the open ones.
-5. **The run ends after the decision, before the commit ([[FR-028-resolve-open-issues-with-the-ai|FR-028]]).** What is written stays written, but uncommitted. The next run has to notice it. The use case describes only what is easy to build.
+5. **The run ends after the decision, before the commit ([[FR-028-resolve-open-issues-with-the-ai|FR-028]]).** What is written stays written, but uncommitted. The next run has to notice it. The changes may also come from another skill or from a human, and Git does not show which. So Systems42 asks where they come from and finishes only its own run. The use case describes only what is easy to build.

@@ -34,7 +34,8 @@ Unreleased changes sit at the top until the next Starter Kit release.
   fit its status. Until now only some types were checked. An existing wiki may
   show new findings.
 - **Capture and Resolve notice an interrupted run:** they show uncommitted
-  changes in the specification and ask whether to finish them first. Resolve
+  changes in the specification, ask where they come from and finish only a run
+  of their own. Resolve
   also says when the named Issue does not exist or is already decided.
 - **Inspect checks more:** two words for the same thing, terms without any
   relationship, `state: current` in a wiki where nothing is built, budgets that

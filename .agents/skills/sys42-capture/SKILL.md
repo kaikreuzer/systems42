@@ -39,12 +39,17 @@ who says "raw" or `raw/` means the inbox: that was its name before metamodel
 Capture one source per run. If the human names several, run the loop once per
 source, in the order given, with one commit each.
 
-**An interrupted run.** Before you start, run
-`git status --short -- sys42/spec ':!sys42/spec/inbox'`. If it lists changes, an
-earlier run may have been interrupted: show them and ask the human whether to
-finish them first. If so, read the changed pages and the answers in the source
-record, ask only what is still missing, and go on at the first step that is not
-done. If not, leave the changes as they are and out of your commit.
+**Uncommitted changes.** Before you start, run
+`git status --short -- sys42/spec ':!sys42/spec/inbox'`. If it lists changes, show
+them and ask the human where they come from; do not guess. A new source record
+among them points to an interrupted capture.
+
+- **From an interrupted capture:** read the changed pages and the answers in the
+  source record, ask only what is still missing, and go on at the first step
+  that is not done.
+- **From anything else,** such as another skill or the human's own work: leave
+  them as they are and out of your commit. If you have to change one of these
+  pages, say so first.
 
 Read the vault's `AGENTS.md` (schema, conventions, ID scheme) and skim
 `sys42/spec/index.md`, so you extend existing pages instead of duplicating.

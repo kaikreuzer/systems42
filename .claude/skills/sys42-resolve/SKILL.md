@@ -15,9 +15,13 @@ If the human names no Issue, or one that does not exist or is already decided,
 say so, list the open ones and let the human choose.
 
 Before step 1, run `git status --short -- sys42/spec ':!sys42/spec/inbox'`. If
-it lists changes, an earlier run may have been interrupted: show them and ask
-the human whether to finish them first. If not, leave them as they are and out
-of your commit.
+it lists changes, show them and ask the human where they come from; do not guess.
+
+- **From an interrupted Resolve run:** the human names its Issue. Complete what
+  is missing from step 4 on.
+- **From anything else,** such as another skill or the human's own work: leave
+  them as they are and out of your commit. If you have to change one of these
+  pages, say so first.
 
 1. Read the Issue and every linked page, then summarize the unresolved choice.
 2. Ask the human for the decision. Lay out the options with their consequences
