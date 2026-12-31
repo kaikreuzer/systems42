@@ -251,7 +251,8 @@ _LEVEL_MARK = re.compile(r"^<!--\s*levels:\s*(.*?)\s*-->\s*$", re.M)
 
 
 def empty(value: object) -> bool:
-    return value is None or (isinstance(value, (str, list, dict)) and not value)
+    return value is None or (isinstance(value, str) and not value.strip()) \
+        or (isinstance(value, (list, dict)) and not value)
 
 
 def lint_domain_terms(spec: dict, universal: list[str]) -> None:
@@ -906,8 +907,9 @@ def lint_page_stereotypes(spec: dict, stereotypes: dict, model: "mmodel.Metamode
                  + (f" for stereotype {kind}" if kind else " without a stereotype"))
 
 
-# Types whose own check above reports undeclared fields and empty required ones.
-_FIELDS_CHECKED_ELSEWHERE = {"goal", "domain-term", "diagram", "functional-requirement", roadmap.TYPE}
+# Types whose own check above reports empty required fields, and undeclared ones.
+_REQUIRED_CHECKED_ELSEWHERE = {"diagram", "functional-requirement", roadmap.TYPE}
+_DECLARED_CHECKED_ELSEWHERE = {"goal", "domain-term"} | _REQUIRED_CHECKED_ELSEWHERE
 _FILLED_ON_EVERY_PAGE = ("id", "type", "title", "status", "created", "updated")
 
 
@@ -946,10 +948,13 @@ def lint_page_fields(model: "mmodel.Metamodel") -> None:
             continue
         stereotype = str(data.get("stereotype") or "")
         fields = model.fields(type_name, stereotype)
-        if type_name not in _FIELDS_CHECKED_ELSEWHERE:
+        if type_name not in _DECLARED_CHECKED_ELSEWHERE:
             for key in sorted(set(data) - model.allowed_keys(type_name, stereotype)):
                 fail(f"{where}: field {key} is not declared by {type_name}")
+        if type_name not in _REQUIRED_CHECKED_ELSEWHERE:
             for field in fields:
+                if field["name"] == "stereotype" and type_name in _DECLARED_CHECKED_ELSEWHERE:
+                    continue  # lint_page_stereotypes reports it
                 if field.get("required") and empty(data.get(field["name"])):
                     fail(f"{where}: required field {field['name']} is missing or empty")
         status = data.get("status")

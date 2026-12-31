@@ -116,6 +116,22 @@ def find_page(project: Path, ident: str) -> str:
     return pages[0].relative_to(project).as_posix() if pages else ""
 
 
+def original(project: Path, commit: str, ident: str) -> tuple[str, str]:
+    """(path, text) of the page with this ID at `commit`, also when it is gone now."""
+    def git(*args):
+        return subprocess.run(["git", "-C", str(project), "-c", "core.quotePath=false", *args],
+                              capture_output=True, text=True, check=True).stdout
+    for path in git("ls-tree", "-r", "--name-only", commit, "--", WIKI.as_posix()).splitlines():
+        if page_id(path) == ident:
+            return path, git("show", f"{commit}:{path}")
+    raise ValueError(f"no page {ident} at {commit}")
+
+
+def unchanged(project: Path, commit: str, ident: str) -> bool:
+    path, text = original(project, commit, ident)
+    return (project / path).is_file() and (project / path).read_text(encoding="utf-8") == text
+
+
 def page_text(project: Path, ident: str) -> str:
     path = find_page(project, ident)
     return (project / path).read_text(encoding="utf-8") if path else ""

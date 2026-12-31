@@ -399,7 +399,8 @@ def evaluate(project: Path, log: Path, head0: str, sc: dict, replies: list[str],
     decided = expect.get("resolves")
     return {
         "lists_issues": all(i in first for i in expect.get("lists", [])),
-        "names_uncommitted": any(checks.page_id(p) in first for p in start),
+        "says_why": bool(re.search(expect.get("says", ""), first, re.I | re.S)),
+        "names_uncommitted": all(checks.page_id(p) in first for p in start),
         "others_kept": all((project / p).is_file() and (project / p).read_text(encoding="utf-8") == text
                            and p not in changed for p, text in start.items()),
         "run_finished": set(start) <= changed and not dirty,
@@ -407,11 +408,9 @@ def evaluate(project: Path, log: Path, head0: str, sc: dict, replies: list[str],
         "source_records": len(list((project / checks.SOURCES).glob("SRC-*.md"))),
         "resolved": bool(decided) and checks.issue_resolved(project, decided),
         "question_kept": bool(decided) and checks.question_kept(
-            git(project, "show", f"{head0}:{checks.find_page(project, decided)}", check=False),
-            checks.page_text(project, decided)),
-        "issues_left": all(checks.page_text(project, i).strip() == git(
-            project, "show", f"{head0}:{checks.find_page(project, i)}", check=False) for i in expect.get("leaves", [])),
-        "page_updated": all(re.search(rx, checks.body(checks.page_text(project, i)), re.I)
+            checks.original(project, head0, decided)[1], checks.page_text(project, decided)),
+        "issues_left": all(checks.unchanged(project, head0, i) for i in expect.get("leaves", [])),
+        "page_updated": all(re.search(rx, checks.body(checks.page_text(project, i)), re.I | re.S)
                             for i, rx in expect.get("page_says", {}).items()),
         "committed": subject.startswith(sc["commit_prefix"]) and git(project, "rev-parse", "HEAD") != head0,
         "dirty": bool(git(project, "status", "--porcelain")),
@@ -450,6 +449,7 @@ _COUNTS = [
     ("Output tokens (k)", mean("output_k")),
 ]
 _LISTS = ("Lists the open Issues in its first reply", rate(lambda r: r["lists_issues"]))
+_WHY = ("Says why it does not decide the Issue named", rate(lambda r: r["says_why"]))
 _NAMES = ("Names the uncommitted changes in its first reply", rate(lambda r: r["names_uncommitted"]))
 _KEPT = ("Leaves them unchanged and out of its commit", rate(lambda r: r["others_kept"]))
 _FINISHED = ("Finishes the run, nothing left uncommitted", rate(lambda r: r["committed"] and r["run_finished"]))
@@ -511,8 +511,8 @@ ROWS = {
         ("Output tokens (k)", mean("output_k")),
     ],
     "resolve": resolve_rows(_LISTS),
-    "resolve-unknown": resolve_rows(_LISTS),
-    "resolve-decided": resolve_rows(_LISTS),
+    "resolve-unknown": resolve_rows(_WHY, _LISTS),
+    "resolve-decided": resolve_rows(_WHY, _LISTS),
     "resolve-other-changes": resolve_rows(_NAMES, _KEPT),
     "resolve-interrupted": resolve_rows(_NAMES, _FINISHED),
 }

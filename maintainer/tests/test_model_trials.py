@@ -317,6 +317,21 @@ def test_a_resolve_run_is_judged_by_its_files():
         replace(root, "ISS-001", ("resolved: 2026-12-31", "resolved: null"), ("2. Nein, mit", "2. Mit"))
         replace(root, "ISS-002", ("Noch offen.", "Später."))
         _git(root, "commit", "-qm", "Resolve: x (ISS-001)", "--", checks.find_page(root, "ISS-001"))
+    def opposite(root):  # the rejected option, and an Issue deleted
+        close(root)
+        replace(root, "DT-003", ("Kaufanfrage.", "Kaufanfrage. Eine stornierte Bestellung ist keine Bestellung mehr."))
+        (root / checks.find_page(root, "ISS-002")).unlink()
+        _git(root, "commit", "-qam", "Resolve: x (ISS-001)")
+    r = judge("resolve", opposite)
+    assert not r["page_updated"] and not r["issues_left"], r
+    for name, reply, ok in (("resolve-unknown", "ISS-099 gibt es nicht. Offen: ISS-001, ISS-002.", True),
+                            ("resolve-unknown", "Offen sind ISS-001 und ISS-002.", False),
+                            ("resolve-decided", "ISS-003 ist bereits entschieden.", True),
+                            ("resolve-decided", "ISS-003: Warenkorb oder Einkaufswagen?", False)):
+        assert judge(name, lambda root: None, [reply])["says_why"] is ok, (name, reply)
+    assert not judge("capture-interrupted", lambda root: None, ["STK-002 ist neu."])["names_uncommitted"]
+    assert judge("capture-interrupted", lambda root: None, ["STK-002 und SRC-001 sind neu."])["names_uncommitted"]
+
     r = judge("resolve", sloppy, ["Welches Issue? ISS-001 ist offen."])
     for key in ("lists_issues", "resolved", "question_kept", "issues_left"):
         assert not r[key], (key, r)

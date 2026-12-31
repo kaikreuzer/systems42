@@ -1295,6 +1295,21 @@ def test_every_page_fills_the_universal_fields():
     assert "STK-005-odd.md: unknown type person" in out, out
 
 
+def test_a_goal_fills_the_required_fields_of_its_stereotype():
+    def setup(root):
+        page = root / "sys42/method/metamodel/stereotypes/stereotype.goal.objective.md"
+        text = page.read_text(encoding="utf-8")
+        assert "\nfields:\n" in text, text
+        page.write_text(text.replace("\nfields:\n", "\nfields:\n  - {name: sponsor, kind: scalar, required: true}\n", 1), encoding="utf-8")
+        _page(root, f"{_WIKI}/goals", "GOAL-001-ok", "goal", "stereotype: objective\nsponsor: x\n")
+        _page(root, f"{_WIKI}/goals", "GOAL-002-blank", "goal", 'stereotype: objective\nsponsor: "  "\n')
+        _page(root, f"{_WIKI}/goals", "GOAL-003-no-stereotype", "goal", "")
+    out = _lint_copy(setup).stdout
+    assert "GOAL-001-ok" not in out, out
+    assert "GOAL-002-blank.md: required field sponsor is missing or empty" in out, out
+    assert out.count("GOAL-003-no-stereotype.md: ") == 1, out
+
+
 def test_every_type_reports_an_undeclared_field():
     """Each type once, so that a new type cannot slip through."""
     import yaml

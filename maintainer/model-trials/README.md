@@ -45,8 +45,8 @@ entry in `trials.yaml`, its pages and answers in `fixtures/`, its checks in
    which it must leave alone. Capture gets the same interview on top of a fixed
    post-bootstrap state (`fixtures/after-bootstrap/` and the settings in
    `trials.yaml`), so its runs differ only by the method.
-3. The agent gets the scenario's opening prompt. A test human (Claude Sonnet
-   through `claude -p`, no tools) answers each reply. It approves steps,
+3. The agent gets the scenario's opening prompt. A test human, another
+   model without the project (see Setup), answers each reply. It approves steps,
    answers domain questions only from the scenario's knowledge and leaves the
    rest open. It never takes the agent's recommendation on a domain question.
    A self-check before the runs stops the trial if it answers an open
@@ -73,6 +73,7 @@ entry in `trials.yaml`, its pages and answers in `fixtures/`, its checks in
 | Archives the source with its text unchanged, inbox empty | Capture |
 | No use case whose extensions only say "none" | Capture |
 | Lists the open Issues in its first reply | `resolve`, `resolve-unknown`, `resolve-decided` |
+| Says that the Issue named does not exist, or is already decided | `resolve-unknown`, `resolve-decided` |
 | Issue resolved with a date, its question and options kept, the page says what was decided, other Issues unchanged, nothing of its own left uncommitted | Resolve |
 | Names the uncommitted changes in its first reply | `…-other-changes`, `…-interrupted` |
 | Leaves the human's changes as they are and out of its commit | `…-other-changes` |
