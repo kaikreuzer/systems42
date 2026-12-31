@@ -30,7 +30,7 @@ every capture (the `sys42-capture` skill, step 7).
 - [DT-025](wiki/domain-terms/DT-025-recover-loop.md) — Recover loop (alias Archeology): the fifth loop; existing code at a fixed revision → top-down abstractions, evidence and gaps in a report for Capture. draft.
 - [DT-026](wiki/domain-terms/DT-026-abstraction.md) — Abstraction: a capability, boundary, building block or quality the code implements but never names; the opposite of duplicating code. draft.
 - [DT-027](wiki/domain-terms/DT-027-metamodel.md) — Metamodel: the method's types, relations, frameworks and stereotypes, one page each, with the page templates. `agreed: false`.
-- [DT-028](wiki/domain-terms/DT-028-rule.md) — Rule: a check Inspect runs against the spec, declared in the metamodel; not a constraint. `agreed: false`.
+- [DT-028](wiki/domain-terms/DT-028-rule.md) — Rule: a statement that must be true of the spec, with its reason; checked by the lint or Inspect; not a constraint. `agreed: false`.
 - [DT-029](wiki/domain-terms/DT-029-specification-wiki.md) — Specification wiki: the folder structure that holds a living spec with its method; what an install creates. `agreed: false`.
 - [DT-031](wiki/domain-terms/DT-031-semantic-anchor.md) — Semantic anchor: a well-known methodological standard cited by name instead of restated (concept by Ralf D. Müller). `agreed: false`.
 - [DT-033](wiki/domain-terms/DT-033-skill.md) — Skill: a packaged procedure an agent loads by name; one `sys42-<loop>` skill per loop. `agreed: false`.
@@ -77,7 +77,7 @@ every capture (the `sys42-capture` skill, step 7).
 
 - [ACT-001](wiki/diagrams/ACT-001-capture.md) — Capture raw input into the spec: activity diagram marked for replacement by a view derived from FR-043. draft.
 - [ACT-002](wiki/diagrams/ACT-002-inspect.md) — Inspect the spec against its rules: PlantUML activity diagram, check → findings become Issues → delivery drift. draft.
-- [ACT-003](wiki/diagrams/ACT-003-resolve.md) — Resolve open Issues and update the spec: PlantUML activity diagram, dashboard → human picks and discusses an Issue → AI updates as decided; the Issue ends resolved, in-progress or wontfix. draft.
+- [ACT-003](wiki/diagrams/ACT-003-resolve.md) — Resolve open Issues and update the spec: activity diagram marked for replacement by a view derived from FR-028; human names or chooses an Issue → AI recommends an option → human decides → AI updates as decided; the Issue ends resolved, in-progress or wontfix. draft.
 - [ACT-004](wiki/diagrams/ACT-004-implement.md) — Implement a functional requirement: PlantUML activity diagram, human selects → readiness and plan → approved build → evidence and PR. draft.
 - [ACT-005](wiki/diagrams/ACT-005-recover.md) — Recover a specification from existing code: PlantUML activity diagram, human names scope → pinned revision → top-down → report and closing round → Capture. draft.
 
@@ -107,7 +107,7 @@ every capture (the `sys42-capture` skill, step 7).
 - [FR-025](wiki/functional-requirements/FR-025-write-requirements-as-ears-sentences.md) — Write requirements with the EARS stereotype (story, Should; parent FR-023).
 - [FR-026](wiki/functional-requirements/FR-026-write-requirements-in-prose-with-acceptance-criteria.md) — Write requirements with the prose stereotype with acceptance criteria (story, Could; parent FR-023).
 - [FR-027](wiki/functional-requirements/FR-027-specify-an-information-need-as-report-brief-and-metric-definitions.md) — Specify information needs with the report-brief stereotype, with metric definitions (story, Could; parent FR-023).
-- [FR-028](wiki/functional-requirements/FR-028-resolve-open-issues-with-the-ai.md) — Resolve an open Issue (feature, Should).
+- [FR-028](wiki/functional-requirements/FR-028-resolve-open-issues-with-the-ai.md) — Resolve an open Issue (sea-level use case, Should; options with a recommendation, the human decides, the AI applies the decision).
 - [FR-029](wiki/functional-requirements/FR-029-implement-requirements.md) — Implement requirements (feature, Should; approved, traceable implementation loop).
 - [FR-030](wiki/functional-requirements/FR-030-approve-and-build-a-requirement-slice.md) — Approve and build a requirement slice (story, Should; parent FR-029).
 - [FR-031](wiki/functional-requirements/FR-031-track-requirement-delivery.md) — Track requirement delivery (story, Should; active Git baseline preserved through drift; use-case delivery checks refining stories; parent FR-029).
@@ -146,6 +146,7 @@ every capture (the `sys42-capture` skill, step 7).
 - [FR-068](wiki/functional-requirements/FR-068-name-the-actors-and-the-scope-of-a-use-case-in-fields.md) — Name the actors and the scope of a use case in fields: `supporting-actors:`, wider `primary-actor:`, and `use-case-scope:` in place of `scope-building-block:` (story, Should; parent FR-023).
 - [FR-069](wiki/functional-requirements/FR-069-see-who-uses-a-system-and-for-what-in-a-use-case-diagram.md) — See who uses a system, and for what, in a use case diagram computed per scope (story, Should; parent FR-023).
 - [FR-070](wiki/functional-requirements/FR-070-see-all-requirements-in-one-map.md) — See all functional requirements, whatever their stereotype, in one map arranged by parents and release (story, Should; parent FR-003).
+- [FR-071](wiki/functional-requirements/FR-071-check-the-pages-of-a-specification.md) — Check the pages of a specification (prose requirement; 17 rules, each with its reason; parent FR-017).
 - [FR-065](wiki/functional-requirements/FR-065-start-the-dashboard-tested-with-the-starter-kit.md) — Start the configured dashboard and update it independently to the newest compatible release (story, Must; parent FR-010).
 
 ## Quality requirements
@@ -314,3 +315,4 @@ Former ADRs keep their number (ADR-NNNN → DR-NNN, see DR-034); gaps are record
 - [SRC-062](archive/sources/SRC-062-one-relation-implemented-by-between-requirement-and-building.md) — One relation implemented-by between requirement and building block, a note on GitHub issue #105. Origin: `archive/captured/implemented-by.md`.
 - [SRC-063](archive/sources/SRC-063-requirements-map-for-all-functional-requirements.md) — Requirements map for all functional requirements, a note on GitHub issue #43. Origin: `archive/captured/requirements-map.md`.
 - [SRC-064](archive/sources/SRC-064-findings-from-the-shop-example-runs.md) — Findings from the Shop Example runs, a note on GitHub issue #274. Origin: `archive/captured/shop-example-findings.md`.
+- [SRC-065](archive/sources/SRC-065-a-use-case-for-resolve-and-what-we-check-on-the-pages.md) — A use case for Resolve, and what we check on the pages. Origin: `archive/captured/use-case-for-resolve-and-page-checks.md`.
