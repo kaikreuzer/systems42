@@ -59,7 +59,7 @@ The requirements engineer asks Systems42 to resolve an Issue.
 
 - *1a.* The requirements engineer names no Issue. Systems42 lists the open Issues. Resume at step 1.
 - *1b.* The named Issue does not exist or is already decided. Systems42 says so and lists the open Issues. Resume at step 1 ([[SRC-065-a-use-case-for-resolve-and-what-we-check-on-the-pages#Closing round|closing round]]).
-- *1c.* Git shows uncommitted changes in the specification, for example of an interrupted run. Systems42 shows them and asks whether to finish them first ([[SRC-065-a-use-case-for-resolve-and-what-we-check-on-the-pages#Closing round|closing round]]).
+- *1c.* Git shows uncommitted changes in the specification outside the inbox, for example of an interrupted run. Systems42 shows them and asks whether to finish them first ([[SRC-065-a-use-case-for-resolve-and-what-we-check-on-the-pages#Closing round|closing round]]).
   - Yes: Systems42 completes what is missing. Resume at step 4 for the Issue of these changes.
   - No: Systems42 leaves them as they are and out of its own commit. Resume at step 2.
 - *3a.* The requirements engineer discusses the options. Systems42 answers. Resume at step 3.

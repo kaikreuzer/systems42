@@ -14,9 +14,10 @@ Resolve an open Issue with the human and update the affected requirements.
 If the human names no Issue, or one that does not exist or is already decided,
 say so, list the open ones and let the human choose.
 
-Before step 1, run `git status --short sys42/spec`. If it lists changes, an
-earlier run may have been interrupted: show them and ask the human whether to
-finish them first. If not, leave them as they are and out of your commit.
+Before step 1, run `git status --short -- sys42/spec ':!sys42/spec/inbox'`. If
+it lists changes, an earlier run may have been interrupted: show them and ask
+the human whether to finish them first. If not, leave them as they are and out
+of your commit.
 
 1. Read the Issue and every linked page, then summarize the unresolved choice.
 2. Ask the human for the decision. Lay out the options with their consequences
