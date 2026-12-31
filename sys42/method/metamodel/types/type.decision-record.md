@@ -11,7 +11,7 @@ lifecycle: content
 fields:
   - {name: aliases, kind: list, doc: "former IDs, e.g. ADR-0012"}
   - {name: kind, kind: enum, values: [architecture, business, undefined], doc: "`undefined` only when genuinely unclear"}
-  - {name: decided, kind: date, doc: "when the decision was taken, not when the page was written"}
+  - {name: decided, kind: date, doc: "when the decision was taken, not when the page was written; `YYYY-MM` when only the month is known"}
   - {name: decision-makers, kind: list, doc: "optional: who decided"}
   - {name: consulted, kind: list, doc: "optional: whose advice was sought"}
   - {name: informed, kind: list, doc: "optional: who was told"}

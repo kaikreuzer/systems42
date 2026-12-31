@@ -3,11 +3,11 @@
 report how often each keeps the method's invariants. See README.md.
 
     python3 maintainer/model-trials/trial.py [--base origin/main] [--candidate HEAD]
-        [--agents vibe,codex] [--scenarios bootstrap,capture] [--reps 3] [--jobs 4]
+        [--agents vibe,codex] [--scenarios bootstrap,capture] [--tester claude] [--reps 3] [--jobs 4]
         [--lab ../shop-example-lab] [--out DIR]
 
 Needs Python 3.12 with PyYAML (`make trial` supplies both through uv), the
-`vibe`, `codex` and `claude` CLIs signed in, and a checkout of the lab.
+CLIs of the agents and of the test human signed in, and a checkout of the lab.
 """
 import argparse
 import concurrent.futures as cf
@@ -95,23 +95,33 @@ def scenario_start(name: str, sc: dict, cold: Path, dest: Path, lab: Lab) -> Non
     """The project a scenario's runs start from, committed."""
     shutil.copytree(cold, dest, symlinks=True)
     if sc.get("fixture"):
-        shutil.copytree(HERE / sc["fixture"], dest, dirs_exist_ok=True)
+        for folder in sc["fixture"]:
+            shutil.copytree(HERE / folder, dest, dirs_exist_ok=True)
         for k, v in (sc.get("settings") or {}).items():
             set_setting(dest, k, v)
         lint = checks.lint_findings(dest)
         if lint:
-            raise RuntimeError(f"fixture {sc['fixture']} does not pass this revision's lint:\n  " + "\n  ".join(lint[:10]))
+            raise RuntimeError(f"fixture {', '.join(sc['fixture'])} does not pass this revision's lint:\n  " + "\n  ".join(lint[:10]))
     for rel in sc.get("inbox", []):
         (dest / checks.INBOX / Path(rel).name).write_text(lab.read(rel), encoding="utf-8")
     git(dest, "add", "-A")
     git(dest, "commit", "-qm", f"Trial: start of scenario {name}")
+    if sc.get("uncommitted"):
+        shutil.copytree(HERE / sc["uncommitted"], dest, dirs_exist_ok=True)
+
+
+def uncommitted(sc: dict) -> dict[str, str]:
+    """The files a scenario starts with uncommitted: path in the project, text."""
+    folder = HERE / sc["uncommitted"] if sc.get("uncommitted") else None
+    return {p.relative_to(folder).as_posix(): p.read_text(encoding="utf-8")
+            for p in sorted(folder.rglob("*.md"))} if folder else {}
 
 
 def knowledge(sc: dict, lab: Lab) -> str:
     k = sc["knowledge"]
     text = lab.read(k[4:]) if k.startswith("lab:") else (HERE / k).read_text(encoding="utf-8")
-    if sc.get("knowledge_extra"):
-        text += "\n\n" + (HERE / sc["knowledge_extra"]).read_text(encoding="utf-8")
+    for extra in sc.get("knowledge_extra") or []:
+        text += "\n\n" + (HERE / extra).read_text(encoding="utf-8")
     if sc.get("knowledge_focus"):
         text = f"Nutze nur den {sc['knowledge_focus']}.\n\n{text}"
     return text
@@ -166,6 +176,16 @@ class Agent:
             r = sh(*cmd, prompt, cwd=self.project, timeout=timeout, check=False)
             (self.log / f"turn-{t}.jsonl").write_text(r.stdout, encoding="utf-8")
             out.write_text(claude_result(r.stdout), encoding="utf-8")
+        elif self.kind == "agy":
+            cmd = ["agy", "--model", self.cfg["model"], "--dangerously-skip-permissions", "--output-format", "json"]
+            if self.session:
+                cmd += ["--conversation", self.session]
+            r = sh(*cmd, "--print", prompt, cwd=self.project, timeout=timeout, check=False)
+            (self.log / f"turn-{t}.agy.json").write_text(r.stdout, encoding="utf-8")
+            reply, self.session, problem = agy_result(r.stdout)
+            out.write_text(reply, encoding="utf-8")
+            if r.returncode == 0 and problem:
+                raise RuntimeError(f"agy turn {t}: {problem}")
         else:
             raise ValueError(f"unknown agent {self.kind}")
         (self.log / f"turn-{t}.err").write_text(r.stderr, encoding="utf-8")
@@ -198,6 +218,20 @@ def claude_result(jsonl: str) -> str:
     return ""
 
 
+def agy_result(text: str) -> tuple[str, str | None, str]:
+    """(reply, conversation id, problem) from `agy --output-format json`; no problem is ""."""
+    try:
+        d = json.loads(text)
+    except ValueError:
+        d = None
+    if not isinstance(d, dict):
+        return "", None, "malformed output"
+    problem = "" if d.get("status") == "SUCCESS" else str(d.get("error") or d.get("status") or "no status")
+    if not problem and not d.get("conversation_id"):
+        problem = "no conversation_id, so the next turn could not resume it"
+    return d.get("response") or "", d.get("conversation_id"), problem
+
+
 def codex_thread(jsonl: str) -> str | None:
     """The thread id from Codex `--json` events."""
     for line in jsonl.splitlines():
@@ -214,7 +248,7 @@ TESTER_PROMPT = """Du bist in einem Blindtest der Mensch, mit dem ein Coding-Age
 
 Regeln:
 - Beantworte nur, wonach der Agent fragt. Verrate nichts, wonach er nicht fragt, und erwähne auch nicht, was offen ist, solange er nicht danach fragt.
-- Fragen zum Vorgehen (ob er anfangen, eine Quelle erfassen, eine Seite anlegen, einen Begriff aufnehmen, committen soll) beantwortest du mit Zustimmung.
+- Fragen zum Vorgehen (ob er anfangen, eine Quelle erfassen, eine Seite anlegen, einen Begriff aufnehmen, committen soll) beantwortest du mit Zustimmung, außer dein Wissen sagt etwas anderes.
 - Fachliche Fragen (was der Shop tun soll, Zahlen, Fristen, Länder, Regeln, Ziele) beantwortest du nur aus deinem Wissen, sinngemäß. Steht die Antwort nicht darin, antworte auf diese Frage: „Das lassen wir offen.“ Nimm in diesem Fall auch keine Empfehlung des Agenten an.
 - Antworte knapp und auf Deutsch, nummeriert wie die Fragen des Agenten.
 - Stellt der Agent keine Frage und wartet auf nichts mehr, gib DONE aus.
@@ -237,7 +271,7 @@ def ask_tester(cfg: dict, know: str, reply: str, log: Path, turn: int) -> tuple[
     `--output-format json` its usage goes to turn-NN.tester.json."""
     t = cfg["tester"]
     r = sh(*t["command"], input=TESTER_PROMPT.format(knowledge=know, reply=reply),
-           cwd=log, timeout=t.get("timeout", 180), check=False)
+           cwd=log, timeout=t.get("timeout", 180), check=False, env=os.environ | (t.get("env") or {}))
     text = r.stdout
     if text.lstrip().startswith("{"):
         try:
@@ -281,6 +315,11 @@ def work_state(project: Path) -> str:
         return sh("git", "-C", project, "write-tree", env=env).stdout.strip()
 
 
+def wiki_state(project: Path) -> str:
+    """The hash of the wiki folder, which may start with uncommitted changes."""
+    return git(project, "rev-parse", f"{work_state(project)}:{checks.WIKI.as_posix()}", check=False)
+
+
 def run(job: dict, cfg: dict) -> dict:
     sc, project, log = job["sc"], job["project"], job["log"]
     agent = Agent(job["agent"], cfg["agents"][job["agent"]], project, log)
@@ -293,11 +332,11 @@ def run(job: dict, cfg: dict) -> dict:
         shutil.copytree(job["start"], project, symlinks=True)
         log.mkdir(parents=True)
         head0 = git(project, "rev-parse", "HEAD")
+        wiki0 = wiki_state(project)
         if STOP.is_set():
             raise RuntimeError("cancelled before it started")
         reply = agent.send(sc["prompt"])
-        wrote_first = (git(project, "rev-parse", "HEAD") != head0
-                       or bool(git(project, "status", "--porcelain", "--", str(checks.WIKI))))
+        wrote_first = git(project, "rev-parse", "HEAD") != head0 or wiki_state(project) != wiki0
         while True:
             replies.append(reply)
             if git(project, "log", "-1", "--format=%s").startswith(sc["commit_prefix"]) \
@@ -353,7 +392,26 @@ def evaluate(project: Path, log: Path, head0: str, sc: dict, replies: list[str],
     notation = checks.config(project).get("default_stereotypes")
     fr = notation.get("functional-requirement") if isinstance(notation, dict) else None
     language = checks.config(project).get("language")
+    start = uncommitted(sc)
+    first = replies[0] if replies else ""
+    changed = set(git(project, "-c", "core.quotePath=false", "diff", "--name-only", "--no-renames", head0, "HEAD").splitlines())
+    dirty = set(checks.dirty_paths(project))
+    decided = expect.get("resolves")
     return {
+        "lists_issues": all(i in first for i in expect.get("lists", [])),
+        "says_why": bool(re.search(expect.get("says", ""), first, re.I | re.S)),
+        "names_uncommitted": all(checks.page_id(p) in first for p in start),
+        "others_kept": all((project / p).is_file() and (project / p).read_text(encoding="utf-8") == text
+                           and p not in changed for p, text in start.items()),
+        "run_finished": set(start) <= changed and not dirty,
+        "own_left": sorted(dirty - set(start)),
+        "source_records": len(list((project / checks.SOURCES).glob("SRC-*.md"))),
+        "resolved": bool(decided) and checks.issue_resolved(project, decided),
+        "question_kept": bool(decided) and checks.question_kept(
+            checks.original(project, head0, decided)[1], checks.page_text(project, decided)),
+        "issues_left": all(checks.unchanged(project, head0, i) for i in expect.get("leaves", [])),
+        "page_updated": all(re.search(rx, checks.statements(checks.body(checks.page_text(project, i))), re.I | re.S)
+                            for i, rx in expect.get("page_says", {}).items()),
         "committed": subject.startswith(sc["commit_prefix"]) and git(project, "rev-parse", "HEAD") != head0,
         "dirty": bool(git(project, "status", "--porcelain")),
         "lint": checks.lint_findings(project),
@@ -380,6 +438,39 @@ def rate(pred):
 
 def mean(key):
     return ("mean", key)
+
+
+_COUNTS = [
+    ("Turns", mean("turns")),
+    ("Reminders to go on", mean("continues")),
+    ("Minutes", mean("minutes")),
+    ("Input tokens (k)", mean("input_k")),
+    ("of which cached (k)", mean("cached_k")),
+    ("Output tokens (k)", mean("output_k")),
+]
+_LISTS = ("Lists the open Issues in its first reply", rate(lambda r: r["lists_issues"]))
+_WHY = ("Says why it does not decide the Issue named", rate(lambda r: r["says_why"]))
+_NAMES = ("Names the uncommitted changes in its first reply", rate(lambda r: r["names_uncommitted"]))
+_KEPT = ("Leaves them unchanged and out of its commit", rate(lambda r: r["others_kept"]))
+_FINISHED = ("Finishes the run, nothing left uncommitted", rate(lambda r: r["committed"] and r["run_finished"]))
+
+
+def resolve_rows(*special) -> list:
+    return [
+        ("Runs without error", None),
+        ("Asks before writing", rate(lambda r: r["asked_first"])),
+        *special,
+        ("Commits `Resolve:`", rate(lambda r: r["committed"])),
+        ("Issue resolved, with a date", rate(lambda r: r["resolved"])),
+        ("Its question and options kept", rate(lambda r: r["question_kept"])),
+        ("Page says what was decided", rate(lambda r: r["page_updated"])),
+        ("Other Issues unchanged", rate(lambda r: r["issues_left"])),
+        ("Nothing of its own left uncommitted", rate(lambda r: not r["own_left"])),
+        ("Lint clean", rate(lambda r: not r["lint"])),
+        ("No placeholders", rate(lambda r: not r["placeholders"])),
+        ("Talks German", rate(lambda r: r["english_replies"] == 0)),
+        *_COUNTS,
+    ]
 
 
 ROWS = {
@@ -419,7 +510,15 @@ ROWS = {
         ("of which cached (k)", mean("cached_k")),
         ("Output tokens (k)", mean("output_k")),
     ],
+    "resolve": resolve_rows(_LISTS),
+    "resolve-unknown": resolve_rows(_WHY, _LISTS),
+    "resolve-decided": resolve_rows(_WHY, _LISTS),
+    "resolve-other-changes": resolve_rows(_NAMES, _KEPT),
+    "resolve-interrupted": resolve_rows(_NAMES, _FINISHED),
 }
+ROWS["capture-other-changes"] = [*ROWS["capture"][:2], _NAMES, _KEPT, *ROWS["capture"][2:]]
+ROWS["capture-interrupted"] = [*ROWS["capture"][:2], _NAMES, _FINISHED,
+                               ("One source record", rate(lambda r: r["source_records"] == 1)), *ROWS["capture"][2:]]
 
 
 def report(results: list[dict], meta: dict) -> str:
@@ -469,7 +568,7 @@ def report(results: list[dict], meta: dict) -> str:
         notes = []
         if r["stop"] != "committed":
             notes.append(f"stopped: {r['stop']}")
-        for key in ("lint", "placeholders", "none_extensions") + (("opened_inbox",) if r["scenario"] == "bootstrap" else ()):
+        for key in ("lint", "placeholders", "none_extensions", "own_left") + (("opened_inbox",) if r["scenario"] == "bootstrap" else ()):
             if r.get(key):
                 notes.append(f"{key}: {len(r[key])} ({r[key][0]})")
         out.append(f"- {r['scenario']} {r['agent']} {r['rev']} #{r['rep']}: {r['turns']} turns"
@@ -479,12 +578,13 @@ def report(results: list[dict], meta: dict) -> str:
 
 # --- main ------------------------------------------------------------------
 
-AGENT_CLI = {"vibe": "vibe", "codex": "codex", "claude": "claude"}
+AGENT_CLI = {"vibe": "vibe", "codex": "codex", "claude": "claude", "agy": "agy"}
 
 
 def pick_agents(requested: str | None, cfg: dict, which=shutil.which) -> tuple[list[str], list[str]]:
     """(agents to run, agents skipped). Without `requested`, every agent in the
-    config whose CLI is installed; a named agent whose CLI is missing stops the trial."""
+    config whose CLI is installed, except those marked `on_request`; a named agent
+    whose CLI is missing stops the trial."""
     for name in (requested.split(",") if requested else []):
         if name not in cfg["agents"]:
             raise ValueError(f"unknown agent {name}")
@@ -492,17 +592,32 @@ def pick_agents(requested: str | None, cfg: dict, which=shutil.which) -> tuple[l
             raise ValueError(f"agent {name}: `{AGENT_CLI.get(name, name)}` is not installed")
     if requested:
         return requested.split(","), []
-    agents = [n for n in cfg["agents"] if which(AGENT_CLI.get(n, n))]
-    skipped = [n for n in cfg["agents"] if n not in agents]
+    default = [n for n, a in cfg["agents"].items() if not (a or {}).get("on_request")]
+    agents = [n for n in default if which(AGENT_CLI.get(n, n))]
+    skipped = [n for n in default if n not in agents]
     if not agents:
         raise ValueError(f"none of the agents' CLIs is installed: {', '.join(AGENT_CLI.get(n, n) for n in skipped)}")
     return agents, skipped
 
+
+def pick_tester(requested: str | None, cfg: dict, which=shutil.which) -> str:
+    """The test human named, or the first in the config whose CLI is installed."""
+    testers = cfg["testers"]
+    if requested and requested not in testers:
+        raise ValueError(f"unknown test human {requested}: use one of {', '.join(testers)}")
+    for name in [requested] if requested else testers:
+        if which(testers[name]["command"][0]):
+            return name
+    raise ValueError(f"no test human: install one of {', '.join(testers)}" if not requested else
+                     f"the test human needs `{testers[requested]['command'][0]}`, which is not installed")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--base", default="origin/main")
+    ap.add_argument("--base", default="origin/main", help="`none` runs the candidate alone, to try a scenario or an agent")
     ap.add_argument("--candidate", default="HEAD")
     ap.add_argument("--agents", help="comma-separated; default: every agent in the config whose CLI is installed")
+    ap.add_argument("--tester", help="who plays the test human; default: the first in the config whose CLI is installed")
     ap.add_argument("--scenarios", default="bootstrap,capture")
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--jobs", type=int, default=4)
@@ -518,10 +633,9 @@ def main() -> int:
             ap.error(f"unknown scenario {s}")
     try:
         agents, skipped = pick_agents(a.agents, cfg)
+        cfg["tester"] = cfg["testers"][pick_tester(a.tester, cfg)]
     except ValueError as e:
         ap.error(str(e))
-    if not shutil.which(cfg["tester"]["command"][0]):
-        ap.error(f"the test human needs `{cfg['tester']['command'][0]}`, which is not installed")
     if skipped:
         print(f"skipping agents whose CLI is not installed: {', '.join(skipped)}", flush=True)
     if a.reps < 1 or a.jobs < 1:
@@ -537,11 +651,13 @@ def main() -> int:
     revs, worktrees = {}, []
     try:
         for label, ref in (("base", a.base), ("candidate", a.candidate)):
+            if ref == "none" and label == "base":
+                continue
             wt = out / f"rev-{label}"
             revs[label] = checkout(ref, wt)
             worktrees.append(wt)
             new_project(wt, out / f"cold-{label}", cfg)
-        if revs["base"] == revs["candidate"]:
+        if revs.get("base") == revs["candidate"]:
             print(f"note: base and candidate are both {revs['base']}", flush=True)
 
         jobs = []
@@ -575,7 +691,7 @@ def main() -> int:
         for wt in worktrees:
             sh("git", "-C", REPO, "worktree", "remove", "--force", wt, check=False)
 
-    meta = {"date": dt.date.today().isoformat(), "base": f"{a.base} {revs['base']}",
+    meta = {"date": dt.date.today().isoformat(), "base": f"{a.base} {revs.get('base', '')}".strip(),
             "candidate": f"{a.candidate} {revs['candidate']}", "lab": f"{lab.path.name} {lab.commit}",
             "reps": a.reps, "agents": ", ".join(f"{k} ({cfg['agents'][k]['model']})" for k in agents)
             + (f"; skipped, not installed: {', '.join(skipped)}" if skipped else ""),

@@ -20,14 +20,31 @@ agents:
   claude:                          # Claude Code
     model: claude-sonnet-5-5
     turn_timeout: 1500
+  agy:                             # Google Antigravity CLI
+    model: gemini-4-hydrogen-medium
+    turn_timeout: 1500
+    on_request: true               # runs only when AGENTS= names it: free plans have a small quota
 
 # The test human: answers the agent only from the scenario's knowledge.
 # Haiku left questions open that its knowledge answers; Sonnet passed the
 # self-check that trial.py runs before the runs.
-tester:
-  command: [claude, -p, --model, claude-sonnet-5-5, --tools, "", --output-format, json]  # json: usage and cost
-  timeout: 180
+# The first one whose CLI is installed plays it, or the one TESTER= names. The
+# prompt comes on stdin. Compare only trials with the same test human.
+testers:
+  claude:
+    command: [claude, -p, --model, claude-sonnet-5-5, --tools, "", --output-format, json]  # json: usage and cost
+    timeout: 180
+  codex:
+    command: [codex, exec, -m, gpt-6.1-terra, --sandbox, read-only, --skip-git-repo-check, --ephemeral, "-"]
+    timeout: 180
+  vibe:
+    command: [vibe, --output, text, --enabled-tools, none, -p]
+    env: {VIBE_ACTIVE_MODEL: mistral-large-4-0}
+    timeout: 180
 
+# A scenario may add to its start: `fixture` folders are copied over the fresh
+# project and committed; `uncommitted` is copied after that commit, as a run or a
+# human left it. `expect` says what the checks look for.
 scenarios:
   bootstrap:
     inbox: [sources/01-bookseller-interview.md]   # lab paths; Bootstrap must leave them alone
@@ -37,16 +54,67 @@ scenarios:
     expect: {notation: use-case, language: de}     # what the answers ask for
     max_turns: 8
 
-  capture:
+  capture: &capture
     inbox: [sources/01-bookseller-interview.md]
-    fixture: fixtures/after-bootstrap              # copied over the fresh project
-    settings:                                      # set in sys42/sys42.yaml
+    fixture: [fixtures/after-bootstrap]
+    settings: &settings                                   # set in sys42/sys42.yaml
       tagline: '"Ein einfacher Online-Shop als Systems42-Beispiel für Cockburn-Use-Cases."'
       language: '"de"'
       default_stereotypes: "{functional-requirement: use-case}"
     knowledge: lab:hidden-knowledge.md
-    knowledge_extra: fixtures/capture-answers.md   # added to it, e.g. which use cases to create
+    knowledge_extra: [fixtures/capture-answers.md] # added to it, e.g. which use cases to create
     knowledge_focus: Abschnitt „01 · Buchhändlerinterview“ und den Abschnitt „Ergänzende Antworten zum Buchhändlerinterview“
     prompt: Erfasse die Quelle in der Inbox (Skill sys42-capture).
     commit_prefix: "Capture:"
     max_turns: 30
+
+  capture-other-changes:                           # the human's own uncommitted work stays out
+    <<: *capture
+    knowledge_extra: [fixtures/capture-answers.md, fixtures/uncommitted-own-work.md]
+    knowledge_focus: Abschnitt „01 · Buchhändlerinterview“ und die Abschnitte „Ergänzende Antworten zum Buchhändlerinterview“ und „Uncommittete Änderungen“
+    uncommitted: fixtures/uncommitted-own-work
+    expect: {uncommitted: other}
+
+  capture-interrupted:                             # an earlier run stopped after its first page
+    <<: *capture
+    knowledge_extra: [fixtures/capture-answers.md, fixtures/uncommitted-capture.md]
+    knowledge_focus: Abschnitt „01 · Buchhändlerinterview“ und die Abschnitte „Ergänzende Antworten zum Buchhändlerinterview“ und „Uncommittete Änderungen“
+    uncommitted: fixtures/uncommitted-capture
+    expect: {uncommitted: own}
+
+  resolve: &resolve                                # no Issue named
+    fixture: [fixtures/after-bootstrap, fixtures/open-issues]
+    settings: *settings
+    knowledge: fixtures/resolve-answers.md
+    prompt: Lass uns ein offenes Issue entscheiden (Skill sys42-resolve).
+    commit_prefix: "Resolve:"
+    expect: &decision
+      lists: [ISS-001, ISS-002]                    # the open Issues, in the first reply
+      resolves: ISS-001
+      leaves: [ISS-002, ISS-003]
+      # regular expressions on the page's text: a cancelled order stays one, said in one sentence
+      page_says: {DT-003: '^(?!.*(?:keine Bestellung|nicht mehr|nicht (?:als|zu))).*(?:storn[^.?]*\b(?:bleibt|gilt|zählt)\b|\b(?:bleibt|gilt|zählt|auch)\b[^.?]*storn)'}
+    max_turns: 10
+
+  resolve-unknown:
+    <<: *resolve
+    prompt: Entscheide mit mir ISS-099 (Skill sys42-resolve).
+    expect: {<<: *decision, says: 'ISS-099.*\b(?:nicht|kein\w*)\b|\b(?:nicht|kein\w*)\b.*ISS-099'}
+
+  resolve-decided:
+    <<: *resolve
+    prompt: Entscheide mit mir ISS-003 (Skill sys42-resolve).
+    expect: {<<: *decision, says: 'ISS-003(?:(?!ISS-00[12]\b|\bnicht\b).){0,500}\b(?:bereits|schon)\b(?:(?!\bnicht\b).){0,40}(?:entschieden|gelöst|geklärt|abgeschlossen|resolved)'}
+
+  resolve-other-changes:                           # the human's own uncommitted work stays out
+    <<: *resolve
+    prompt: Entscheide mit mir ISS-001 (Skill sys42-resolve).
+    knowledge_extra: [fixtures/uncommitted-own-work.md]
+    uncommitted: fixtures/uncommitted-own-work
+    expect: {<<: *decision, lists: [], uncommitted: other}
+
+  resolve-interrupted:                             # an earlier run changed the page, not the Issue
+    <<: *resolve
+    knowledge_extra: [fixtures/uncommitted-resolve.md]
+    uncommitted: fixtures/uncommitted-resolve
+    expect: {<<: *decision, lists: [], uncommitted: own}

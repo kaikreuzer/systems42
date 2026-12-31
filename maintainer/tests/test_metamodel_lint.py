@@ -48,9 +48,24 @@ def test_broken_input_is_a_finding_not_a_crash():
     assert "section R3 is declared by both" in r.stdout, r.stdout
 
 
-def _lint_copy(setup, *args: str, dangling: bool = False) -> subprocess.CompletedProcess:
+def _fill_universal(root: Path) -> None:
+    """Give the pages of a test the title, status and dates it leaves out."""
+    spec = root / "sys42" / "spec"
+    for path in [*(spec / "wiki").rglob("*.md"), *(spec / "archive" / "sources").glob("SRC-*.md")]:
+        text = path.read_text(encoding="utf-8")
+        if not text.startswith("---\n"):
+            continue
+        status = {"ISS": "open", "SRC": "captured"}.get(path.name[:3], "draft")
+        lines = [f"{key}: {value}\n" for key, value in (
+            ("title", "x"), ("status", status), ("created", "2026-01-01"), ("updated", "2026-01-01"))
+            if not re.search(rf"^{key}:", text, re.M)]
+        path.write_text("---\n" + "".join(lines) + text[4:], encoding="utf-8")
+
+
+def _lint_copy(setup, *args: str, dangling: bool = False, fill: bool = True) -> subprocess.CompletedProcess:
     """Run the lint, with `args`, on a copy of the schema plus whatever `setup(root)` adds.
-    Most tests link pages they do not create; those findings stay in the output only with `dangling`."""
+    Most tests link pages they do not create; those findings stay in the output only with `dangling`.
+    Most leave out the title, status and dates of a page; without `fill` they stay out."""
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         for rel in ("sys42/method/metamodel", "sys42/method/anchors", "sys42/method/templates"):
@@ -62,6 +77,8 @@ def _lint_copy(setup, *args: str, dangling: bool = False) -> subprocess.Complete
         (root / "sys42" / "custom" / "stereotypes").mkdir(parents=True)
         (root / "sys42" / "custom" / "templates" / "en").mkdir(parents=True)
         setup(root)
+        if fill:
+            _fill_universal(root)
         r = subprocess.run([sys.executable, str(root / LINT), *args], capture_output=True, text=True, cwd=root)
     if not dangling:
         r.stdout = "".join(line for line in r.stdout.splitlines(keepends=True) if "resolves to no file" not in line)
@@ -453,8 +470,8 @@ def test_resource_pages_reject_invalid_fields_and_member_links():
     result = _lint_copy(setup)
     assert "Traceback" not in result.stderr, result.stderr
     for name, finding in (
-        ("RES-001-missing-kind", "kind is required"),
-        ("RES-002-bad-kind", "kind is required"),
+        ("RES-001-missing-kind", "required field kind is missing or empty"),
+        ("RES-002-bad-kind", "kind staff is not one of"),
         ("RES-003-amount-only", "amount and unit must be recorded together"),
         ("RES-004-unit-only", "amount and unit must be recorded together"),
         ("RES-005-not-number", "amount must be a finite number"),
@@ -868,10 +885,10 @@ def test_a_source_record_keeps_no_empty_section():
 
 def test_any_in_a_pairing_allows_every_type():
     # `related` connects any type to any type, `sources` any type to a source,
-    # `ingested-pages` a source to any type.
+    # `captured-pages` a source to any type.
     def setup(root):
         _page(root, "sys42/spec/wiki/stakeholders", "STK-001-x", "stakeholder")
-        _page(root, "sys42/spec/archive/sources", "SRC-001-x", "source", 'ingested-pages: ["[[STK-001-x]]"]\n')
+        _page(root, "sys42/spec/archive/sources", "SRC-001-x", "source", 'captured-pages: ["[[STK-001-x]]"]\n')
         _fr(root, "FR-001-ok", _STORY + 'sources: ["[[SRC-001-x]]"]\nrelated: ["[[STK-001-x]]", "[[SRC-001-x]]"]\n')
         _fr(root, "FR-002-source-wrong", _STORY + 'sources: ["[[STK-001-x]]"]\n')
     r = _lint_copy(setup)
@@ -1253,6 +1270,123 @@ def test_a_new_project_without_a_source_gets_no_reminder():
         (root / "sys42/spec/archive/sources/.gitkeep").touch()
     r = _lint_copy(setup)
     assert r.returncode == 0 and "final check" not in r.stdout, r.stdout + r.stderr
+
+
+_HEAD = "status: draft\ncreated: 2026-01-01\nupdated: 2026-01-02\n"
+_WIKI = "sys42/spec/wiki"
+
+
+def test_every_page_fills_the_universal_fields():
+    def setup(root):
+        _page(root, f"{_WIKI}/stakeholders", "STK-001-ok", "stakeholder", _HEAD)
+        _page(root, f"{_WIKI}/stakeholders", "STK-002-bare", "stakeholder", "status:\ncreated: 2026-01-01\n")
+        (root / _WIKI / "stakeholders" / "STK-003-no-title.md").write_text(
+            f"---\nid: STK-003\ntype: stakeholder\n{_HEAD}---\n", encoding="utf-8")
+        (root / _WIKI / "stakeholders" / "STK-004-no-type.md").write_text(
+            f"---\nid: STK-004\ntitle: x\n{_HEAD}---\n", encoding="utf-8")
+        _page(root, f"{_WIKI}/stakeholders", "STK-005-odd", "person", _HEAD)
+    out = _lint_copy(setup, fill=False).stdout
+    assert "STK-001-ok" not in out, out
+    assert "STK-002-bare.md: field status is missing or empty" in out, out
+    assert "STK-002-bare.md: field updated is missing or empty" in out, out
+    assert "STK-002-bare.md: field created" not in out, out
+    assert "STK-003-no-title.md: field title is missing or empty" in out, out
+    assert "STK-004-no-type.md: field type is missing or empty" in out, out
+    assert "STK-005-odd.md: unknown type person" in out, out
+
+
+def test_a_goal_fills_the_required_fields_of_its_stereotype():
+    def setup(root):
+        page = root / "sys42/method/metamodel/stereotypes/stereotype.goal.objective.md"
+        text = page.read_text(encoding="utf-8")
+        assert "\nfields:\n" in text, text
+        page.write_text(text.replace("\nfields:\n", "\nfields:\n  - {name: sponsor, kind: scalar, required: true}\n", 1), encoding="utf-8")
+        _page(root, f"{_WIKI}/goals", "GOAL-001-ok", "goal", "stereotype: objective\nsponsor: x\n")
+        _page(root, f"{_WIKI}/goals", "GOAL-002-blank", "goal", 'stereotype: objective\nsponsor: "  "\n')
+        _page(root, f"{_WIKI}/goals", "GOAL-003-no-stereotype", "goal", "")
+    out = _lint_copy(setup).stdout
+    assert "GOAL-001-ok" not in out, out
+    assert "GOAL-002-blank.md: required field sponsor is missing or empty" in out, out
+    assert out.count("GOAL-003-no-stereotype.md: ") == 1, out
+
+
+def test_every_type_reports_an_undeclared_field():
+    """Each type once, so that a new type cannot slip through."""
+    import yaml
+    specs = [yaml.safe_load(p.read_text(encoding="utf-8").split("---\n")[1])
+             for p in sorted((REPO / "sys42/method/metamodel/types").glob("type.*.md"))]
+    assert len(specs) > 15, len(specs)
+    extra = {"functional-requirement": "stereotype: agile\nlevel: story\n", "goal": "stereotype: vision\n"}
+
+    def setup(root):
+        for spec in specs:
+            _page(root, f"sys42/spec/{spec['folder']}", f"{spec['prefix']}-001-x", spec["name"],
+                  extra.get(spec["name"], "") + "invented: 1\n")
+    out = _lint_copy(setup).stdout
+    for spec in specs:
+        found = [line for line in out.splitlines()
+                 if f"{spec['prefix']}-001-x.md: field invented is not declared by {spec['name']}" in line]
+        assert len(found) == 1, f"{spec['name']}: {found}\n{out}"
+
+
+def test_the_status_is_one_of_the_types_lifecycle():
+    def setup(root):
+        for name, type_name, folder, status in (
+                ("STK-001-ok", "stakeholder", f"{_WIKI}/stakeholders", "deprecated"),
+                ("STK-002-invented", "stakeholder", f"{_WIKI}/stakeholders", "done"),
+                ("STK-003-of-an-issue", "stakeholder", f"{_WIKI}/stakeholders", "open"),
+                ("ISS-001-ok", "issue", f"{_WIKI}/issues", "in-progress"),
+                ("ISS-002-of-a-page", "issue", f"{_WIKI}/issues", "accepted"),
+                ("SRC-001-of-a-page", "source", "sys42/spec/archive/sources", "draft")):
+            _page(root, folder, name, type_name, f"status: {status}\n")
+        _fr(root, "FR-001-invented", "stereotype: agile\nlevel: story\nstatus: done\n")
+    out = _lint_copy(setup).stdout
+    assert "STK-001-ok" not in out and "ISS-001-ok" not in out, out
+    content, issue = "draft, review, accepted, deprecated", "open, in-progress, resolved, wontfix"
+    assert f"STK-002-invented.md: status done is not one of {content}" in out, out
+    assert f"STK-003-of-an-issue.md: status open is not one of {content}" in out, out
+    assert f"ISS-002-of-a-page.md: status accepted is not one of {issue}" in out, out
+    assert "SRC-001-of-a-page.md: status draft is not one of captured" in out, out
+    assert f"FR-001-invented.md: status done is not one of {content}" in out, out
+
+
+def test_dates_are_valid():
+    def setup(root):
+        def decision(name, extra):
+            _page(root, f"{_WIKI}/decisions", name, "decision-record", extra)
+        decision("DR-001-ok", 'created: 2026-01-01\nupdated: "2026-01-02"\ndecided:\n')
+        decision("DR-002-word", "updated: yesterday\n")
+        decision("DR-003-german", "decided: 31.12.2026\n")
+        decision("DR-004-time", "created: 2026-01-01 10:00:00\n")
+        decision("DR-006-month-ok", "decided: 2026-12\n")
+        decision("DR-007-no-such-month", "decided: 2026-13\n")
+        decision("DR-008-month-only", "updated: 2026-12\n")
+        decision("DR-005-no-such-day", 'updated: "2026-02-30"\n')
+    out = _lint_copy(setup).stdout
+    assert "DR-001-ok" not in out, out
+    assert "DR-006-month-ok" not in out, out
+    assert "DR-007-no-such-month.md: decided 2026-13 is not a date" in out, out
+    assert "DR-008-month-only.md: updated 2026-12 is not a date" in out, out
+    assert "DR-002-word.md: updated yesterday is not a date" in out, out
+    assert "DR-003-german.md: decided 31.12.2026 is not a date" in out, out
+    assert "DR-004-time.md: created 2026-01-01 10:00:00 is not a date" in out, out
+    assert "DR-005-no-such-day.md: updated 2026-02-30 is not a date" in out, out
+
+
+def test_an_issue_has_a_resolved_date_exactly_when_closed():
+    def setup(root):
+        for name, extra in (
+                ("ISS-001-open-ok", "status: open\nresolved:\n"),
+                ("ISS-002-closed-ok", "status: resolved\nresolved: 2026-01-02\n"),
+                ("ISS-003-resolved", "status: resolved\n"),
+                ("ISS-004-wontfix", "status: wontfix\nresolved:\n"),
+                ("ISS-005-in-progress", "status: in-progress\nresolved: 2026-01-02\n")):
+            _page(root, f"{_WIKI}/issues", name, "issue", extra)
+    out = _lint_copy(setup).stdout
+    assert "-ok.md" not in out, out
+    assert "ISS-003-resolved.md: status is resolved, but resolved: has no date" in out, out
+    assert "ISS-004-wontfix.md: status is wontfix, but resolved: has no date" in out, out
+    assert "ISS-005-in-progress.md: resolved: has a date, but status is in-progress" in out, out
 
 
 def test_findings_name_the_page_with_the_rules():
