@@ -16,7 +16,7 @@ lane: backbone
 order:
 goal: ["[[GOAL-002-reliable-specifications-faster]]", "[[GOAL-007-faster-product-delivery-with-ai]]"]
 delivery: implemented
-delivery-checked: 2026-11-28T21:45:29+01:00
+delivery-checked: 2026-12-31T21:50:31+01:00
 ---
 
 # Write requirements as Cockburn-style use cases
