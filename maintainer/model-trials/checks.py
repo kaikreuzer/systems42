@@ -137,6 +137,11 @@ def page_text(project: Path, ident: str) -> str:
     return (project / path).read_text(encoding="utf-8") if path else ""
 
 
+def statements(text: str) -> str:
+    """The text without its questions: a question copied to a page decides nothing."""
+    return re.sub(r"[^.!?\n]*\?", "", text)
+
+
 def dirty_paths(project: Path) -> list[str]:
     """Every file that differs from HEAD, new ones included."""
     out = subprocess.run(["git", "-C", str(project), "status", "--porcelain", "-z", "--no-renames",

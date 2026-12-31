@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -250,16 +251,20 @@ def test_every_scenario_starts_clean_and_has_rows_and_answers():
         return
     cfg = trial.yaml.safe_load((TRIALS / "trials.yaml").read_text(encoding="utf-8"))["scenarios"]
     assert set(cfg) == set(trial.ROWS), set(cfg) ^ set(trial.ROWS)
-    for name, sc in cfg.items():
+
+    def check(item):
+        name, sc = item
         text = "" if sc["knowledge"].startswith("lab:") else (TRIALS / sc["knowledge"]).read_text(encoding="utf-8")
         text += "".join((TRIALS / x).read_text(encoding="utf-8") for x in sc.get("knowledge_extra") or [])
         for path in trial.uncommitted(sc):  # the test human can say where each change comes from
             assert checks.page_id(path) in text, f"{name}: {path}"
         if name == "bootstrap":
-            continue
+            return
         with tempfile.TemporaryDirectory() as tmp:  # scenario_start stops when the committed start breaks the lint
             _start(trial, Path(tmp), name)
             assert set(checks.dirty_paths(Path(tmp) / "p")) == set(trial.uncommitted(sc)), name
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(check, cfg.items()))
 
 
 def test_a_resolve_run_is_judged_by_its_files():
@@ -269,14 +274,25 @@ def test_a_resolve_run_is_judged_by_its_files():
         print(f"skip resolve test: {e}")
         return
 
-    def judge(name, act, replies=("ISS-001 oder ISS-002? STK-001 ist geändert, DT-003 auch.",)):
+    starts = tempfile.TemporaryDirectory()  # each scenario is set up once, then copied
+    made = {}
+
+    lint = trial.checks.lint_findings
+
+    def judge(name, act, replies=("ISS-001 oder ISS-002? STK-001 ist geändert, DT-003 auch.",), linted=False):
+        if name not in made:
+            made[name] = _start(trial, Path(starts.name) / name, name)
         with tempfile.TemporaryDirectory() as tmp:
-            sc = _start(trial, Path(tmp), name)
-            root = Path(tmp) / "p"
+            sc, root = made[name], Path(tmp) / "p"
+            shutil.copytree(Path(starts.name) / name / "p", root)
             head0 = _git(root, "rev-parse", "HEAD")
             (Path(tmp) / "log").mkdir()
             act(root)
-            return trial.evaluate(root, Path(tmp) / "log", head0, sc, list(replies), {})
+            trial.checks.lint_findings = lint if linted else lambda project: []  # a second per call
+            try:
+                return trial.evaluate(root, Path(tmp) / "log", head0, sc, list(replies), {})
+            finally:
+                trial.checks.lint_findings = lint
 
     def replace(root, ident, *pairs):
         page = root / checks.find_page(root, ident)
@@ -297,7 +313,7 @@ def test_a_resolve_run_is_judged_by_its_files():
     def good(root):
         decide(root)
         _git(root, "commit", "-qm", "Resolve: x (ISS-001)", "--", checks.find_page(root, "ISS-001"), checks.find_page(root, "DT-003"))
-    r = judge("resolve-other-changes", good)
+    r = judge("resolve-other-changes", good, linted=True)
     for key in ("committed", "resolved", "question_kept", "page_updated", "issues_left", "others_kept", "names_uncommitted"):
         assert r[key], (key, r)
     assert not r["own_left"] and not r["lint"], r
@@ -336,6 +352,8 @@ def test_a_resolve_run_is_judged_by_its_files():
 
     for text, ok in (("Auch eine stornierte Kaufanfrage zählt dazu.", True),
                      ("Eine stornierte Bestellung bleibt eine Bestellung.", True),
+                     ("Zählt eine stornierte Bestellung als Bestellung? Ja, sie bleibt storniert eine Bestellung.", True),
+                     ("Zählt eine stornierte Bestellung als Bestellung?", False),
                      ("Bei einer Stornierung wird die Bestellung gelöscht.", False),
                      ("Offen ist, was mit einer stornierten Bestellung geschieht.", False)):
         assert judge("resolve", lambda root: replace(root, "DT-003", ("Kaufanfrage.", "Kaufanfrage. " + text)))["page_updated"] is ok, text

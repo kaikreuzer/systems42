@@ -410,7 +410,7 @@ def evaluate(project: Path, log: Path, head0: str, sc: dict, replies: list[str],
         "question_kept": bool(decided) and checks.question_kept(
             checks.original(project, head0, decided)[1], checks.page_text(project, decided)),
         "issues_left": all(checks.unchanged(project, head0, i) for i in expect.get("leaves", [])),
-        "page_updated": all(re.search(rx, checks.body(checks.page_text(project, i)), re.I | re.S)
+        "page_updated": all(re.search(rx, checks.statements(checks.body(checks.page_text(project, i))), re.I | re.S)
                             for i, rx in expect.get("page_says", {}).items()),
         "committed": subject.startswith(sc["commit_prefix"]) and git(project, "rev-parse", "HEAD") != head0,
         "dirty": bool(git(project, "status", "--porcelain")),
