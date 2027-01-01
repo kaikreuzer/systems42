@@ -16,7 +16,7 @@ Unreleased changes sit at the top until the next Starter Kit release.
 - **The default branch can have any name.** The commit policy and the Implement
   skill mean the repository's default branch, for example `master` or `trunk`,
   and an agent creates no `main` branch to follow them. Before a merge,
-  Implement fetches and looks the name of the default branch up.
+  Implement fetches and looks up the name of the default branch.
 
 ## [0.9.0] - 2026-12-29
 
