@@ -116,7 +116,9 @@ Use-case slices always go through the normal loop, where `partial` is defined.
    previous baseline after a recheck. Never delete them.
 5. **Confirm.** The human confirms the result tables in the conversation.
    This confirmation is the gate, instead of a PR review.
-6. **Commit.** Fetch the default branch and fast-forward your local copy to it. If a
+6. **Commit.** Before you write the delivery fields, run `git fetch` and
+   `git remote show origin`. The second names the default branch; do not assume
+   `main`. Switch to that branch and fast-forward it to the remote. If a
    selected page or the checked code changed since the check, recheck the
    affected criteria on that state and ask for a new confirmation. Then set `delivery: implemented` and `delivery-checked` on
    each story that passed or was accepted, and commit directly to the default branch. The
