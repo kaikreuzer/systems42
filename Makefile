@@ -28,7 +28,7 @@ help:
 	@echo "              bring method changes made in that wiki back here as a patch to review"
 	@echo "make lint     check templates, wiki folders and anchors against the metamodel"
 	@echo "make test     run the maintainer tests"
-	@echo "make trial [BASE=origin/main] [CANDIDATE=HEAD] [AGENTS=vibe,codex,claude (those installed)] [SCENARIOS=bootstrap,capture] [REPS=3]"
+	@echo "make trial [BASE=origin/main] [CANDIDATE=HEAD] [AGENTS=vibe,codex,claude (those installed)] [SCENARIOS=bootstrap,capture] [TESTER=claude] [REPS=3]"
 	@echo "              run the skills headless with real models on two revisions and report (maintainer/model-trials)"
 	@echo "              sync, lint and test take Python 3.12 and PyYAML from uv when it is installed;"
 	@echo "              without uv, or with UV= on the command line, python3 must have PyYAML"
@@ -64,9 +64,10 @@ BASE ?= origin/main
 CANDIDATE ?= HEAD
 AGENTS ?=
 SCENARIOS ?= bootstrap,capture
+TESTER ?=
 REPS ?= 3
 
 trial:
 	$(UV) python3 maintainer/model-trials/trial.py --base "$(BASE)" --candidate "$(CANDIDATE)" \
-	  $(if $(AGENTS),--agents "$(AGENTS)",) --scenarios "$(SCENARIOS)" --reps "$(REPS)" \
+	  $(if $(AGENTS),--agents "$(AGENTS)",) --scenarios "$(SCENARIOS)" --reps "$(REPS)" $(if $(TESTER),--tester "$(TESTER)",) \
 	  $(if $(LAB),--lab "$(LAB)",) $(if $(OUT),--out "$(OUT)",)

@@ -4,7 +4,7 @@ type: domain-term
 title: Semantic anchor
 status: draft
 created: 2026-12-05
-updated: 2026-12-11
+updated: 2026-12-31
 sources: ["[[SRC-043-meta-directory-definitions]]"]
 related: ["[[DT-027-metamodel]]", "[[DT-035-page-template]]", "[[DT-028-rule]]", "[[DR-004-semantic-anchors]]"]
 tags: [domain-term]
@@ -24,4 +24,4 @@ stereotype:
 **Distinguish from.**
 - *[[DT-027-metamodel|Metamodel]]*: defines types, relations and projections. A semantic anchor defines a standard their content should meet.
 - *[[DT-035-page-template|Page template]]*: the structure of a page. A semantic anchor is a quality standard for its content.
-- *[[DT-028-rule|Rule]]*: a check Inspect runs. A rule may cite a semantic anchor but is not one.
+- *[[DT-028-rule|Rule]]*: a statement that must be true of the spec. A rule may cite a semantic anchor but is not one.

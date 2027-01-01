@@ -33,5 +33,5 @@ Pick only the topics the system needs.
 - `applies-to:` `[[BB-...]]` / `[[DN-...]]` that follow it; empty = the whole system
 - `drivers:` `[[QR-...]]` / `[[CON-...]]` it answers
 - `decisions:` `[[DR-...]]` that chose it
-- `state:` outdated | current | planned | target; empty = target
+- `state:` `planned` for anything decided but not built yet, `current` only for what is in use today, `outdated` for what is no longer in use, `target` for the intended end state; empty = target
 - `superseded-by:` `[[CC-...]]` on a replaced page: its successor

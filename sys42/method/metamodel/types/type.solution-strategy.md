@@ -9,7 +9,7 @@ label: Solution strategy
 translations: {de: Lösungsstrategie}
 lifecycle: content
 fields:
-  - {name: drivers, kind: link-list, relation: drivers, doc: "the quality goals, goals and constraints the strategy answers"}
+  - {name: drivers, kind: link-list, relation: drivers, doc: "the quality goals, goals and constraints the strategy answers, and the resources it has to fit"}
   - {name: decisions, kind: link-list, relation: shaped-by, doc: "the decision records it summarises — linked, never restated"}
   - {name: state, kind: enum, values: [outdated, current, planned, target], doc: "outdated = historical, no longer in use; current = in use today; planned = decided, not built yet; target = the intended end state; empty = target"}
   - {name: superseded-by, kind: link, relation: superseded-by, doc: "on a replaced page: its successor"}
@@ -28,7 +28,7 @@ explains why they fit together, it never restates them.
 ## Writing a page
 
 - Title: the system's name, e.g. "Systems42"; there is one strategy per system.
-- `drivers:` `[[QR-...]]`, `[[GOAL-...]]`, `[[CON-...]]` the strategy answers
+- `drivers:` `[[QR-...]]`, `[[GOAL-...]]`, `[[CON-...]]` the strategy answers, `[[RES-...]]` the budget or time it has to fit
 - `decisions:` `[[DR-...]]` it summarises (link, never restate)
-- `state:` outdated | current | planned | target; empty = target
+- `state:` `planned` for anything decided but not built yet, `current` only for what is in use today, `outdated` for what is no longer in use, `target` for the intended end state; empty = target
 - `superseded-by:` `[[SOL-...]]` on a replaced page: its successor

@@ -66,7 +66,12 @@ values of `stereotype:` next to the product's.
   "… before it enters the inbox" (a folder).
 - A problem statement describes the problem of the users or the business,
   not the state of the spec or the tools ("no requirement covers this yet").
+- Behaviour that applies only from a later release is a requirement of its own,
+  or an extension of its own in a use case, and that release assigns it. Never
+  write "at first … later …" into one sentence. Requirements of different
+  releases may contradict each other.
 - `parent:` is a graph and may skip levels.
+- `goal:` propose the goal the requirement serves. Leave it empty only for an enabler.
 - Title language: the wiki's ubiquitous language (AGENTS.md).
 - Leave `delivery` and `delivery-checked` blank: only an Implement run sets
   them, and only on levels the stereotype lists in `implementable-levels`.

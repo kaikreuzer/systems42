@@ -31,6 +31,9 @@ raises when they drift, so this script diffs them:
   * goal, domain-term and functional-requirement pages: a known stereotype,
     only the fields of their type and stereotype; FR pages one of the
     stereotype's levels and their required fields;
+  * every page: title, status and the dates are filled, the status is one of
+    its type's lifecycle, dates are valid, only declared fields, required ones
+    filled; an Issue has a date in `resolved:` exactly when it is closed;
   * `translations` on any page: ISO 639-1 language codes, non-empty text;
   * sys42.yaml names the project language as an ISO 639-1 code;
   * diagram pages: the type's prefix or an old one, only declared fields,
@@ -48,7 +51,14 @@ raises when they drift, so this script diffs them:
     (systems42#214);
   * no link to a metamodel file under its name from before DR-044, and no
     template variable (`{{id}}`), placeholder (`{…}`) or placeholder link
-    (`[[FR-...]]`) left on a wiki page.
+    (`[[FR-...]]`) left on a wiki page;
+  * a relation field names a page only by a wikilink, never by a bare ID;
+  * no Markdown link to a page of the wiki, and no measure without its number
+    ("under X minutes") on a wiki page;
+  * the frontmatter of every page is readable and stands there once;
+  * no empty section and no placeholder in a source record, and its folder
+    holds only records; an original in `archive/captured/` exists under
+    `origin:` and has the recorded sha256.
 
 Run from the repo root:  python3 sys42/method/scripts/metamodel-lint.py [--no-targets]
 Exit status 1 on any finding. Requires PyYAML.
@@ -56,8 +66,10 @@ Exit status 1 on any finding. Requires PyYAML.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import math
 import re
+import subprocess
 import sys
 import unicodedata
 from datetime import date, datetime
@@ -239,7 +251,8 @@ _LEVEL_MARK = re.compile(r"^<!--\s*levels:\s*(.*?)\s*-->\s*$", re.M)
 
 
 def empty(value: object) -> bool:
-    return value is None or (isinstance(value, (str, list, dict)) and not value)
+    return value is None or (isinstance(value, str) and not value.strip()) \
+        or (isinstance(value, (list, dict)) and not value)
 
 
 def lint_domain_terms(spec: dict, universal: list[str]) -> None:
@@ -406,8 +419,8 @@ def lint_resources(spec: dict) -> None:
             fail(f"{where}: frontmatter must be a mapping")
             continue
         kind = data.get("kind")
-        if kind not in kinds:
-            fail(f"{where}: kind is required and must be one of {', '.join(kinds)}")
+        if not empty(kind) and kind not in kinds:  # an empty one: lint_page_fields
+            fail(f"{where}: kind {kind} is not one of {', '.join(kinds)}")
 
         amount = data.get("amount")
         unit = data.get("unit")
@@ -427,12 +440,7 @@ def lint_resources(spec: dict) -> None:
                 for key, value in available.items():
                     if value is None:
                         continue
-                    text = str(value)
-                    try:
-                        valid = date.fromisoformat(text).isoformat() == text
-                    except ValueError:
-                        valid = False
-                    if not valid:
+                    if not is_date(value):
                         fail(f"{where}: available.{key} must be a date in YYYY-MM-DD format")
 
         members = data.get("members")
@@ -515,8 +523,8 @@ def lint_translations() -> None:
                 check_translations(f"{where} section {section.get('id')}", section.get("translations"))
 
 
-def lint_unique_ids() -> None:
-    """Two pages must never share an ID (ISS-017). Branches that number in
+def lint_unique_ids(types: dict) -> None:
+    """An ID has its type's prefix, and two pages must never share one (ISS-017). Branches that number in
     parallel can take the same `TYPE-NNN` under different slugs, and Git
     reports no conflict for that."""
     paths = sorted((SPEC / "wiki").rglob("*.md")) if (SPEC / "wiki").is_dir() else []
@@ -533,6 +541,12 @@ def lint_unique_ids() -> None:
         page_id = str(data.get("id") or "").strip() if isinstance(data, dict) else ""
         if not page_id:
             continue
+        # domain terms and diagrams have their own, stricter check
+        spec = types.get(str(data.get("type"))) or {}
+        if spec.get("prefix") and spec["name"] not in ("domain-term", "diagram") \
+                and page_id.rsplit("-", 1)[0] != spec["prefix"]:
+            fail(f"{repo_path(path)}: ID {page_id} must use the prefix {spec['prefix']}; "
+                 "create the page with new-page.py")
         if page_id in seen:
             fail(f"{repo_path(path)}: duplicate ID {page_id}, also {repo_path(seen[page_id])}")
         else:
@@ -555,6 +569,23 @@ def linked_pages(value: object) -> list[str]:
     return stems
 
 
+_PAGE_ID = re.compile(r"\b[A-Z][A-Z0-9]*-\d{3,}(?![\d])")
+
+
+def bare_ids(value: object) -> list[str]:
+    """The entries of a relation field that name a page by its ID but are no
+    wikilink, so no tool follows them. A plain value (`raised-by: agent`) is fine."""
+    out: list[str] = []
+    for entry in value if isinstance(value, list) else [value]:
+        for end in [entry.get("from"), entry.get("to")] if isinstance(entry, dict) else [entry]:
+            while isinstance(end, list) and len(end) == 1:  # [[X]] without quotes is a list in YAML
+                end = end[0]
+            text = str(end or "").strip()
+            if _PAGE_ID.search(text) and not _LINK.fullmatch(text):
+                out.append(text)
+    return out
+
+
 def lint_link_targets(types: dict, relations: dict, model: "mmodel.Metamodel", universal: list[dict]) -> None:
     """A relation's edges are a rule for every page (meta#154): a link in a
     relation field points at a page of a type the edges allow for the type of
@@ -573,6 +604,7 @@ def lint_link_targets(types: dict, relations: dict, model: "mmodel.Metamodel", u
         if isinstance(data, dict) and data.get("type"):
             pages[path] = data
     type_of = {path.stem: str(data["type"]) for path, data in pages.items()}
+    stem_of = {str(data.get("id")): path.stem for path, data in pages.items()}
     for path, data in pages.items():
         tn = str(data["type"])
         if tn not in types:
@@ -580,23 +612,36 @@ def lint_link_targets(types: dict, relations: dict, model: "mmodel.Metamodel", u
         fields = model.fields(tn, str(data.get("stereotype") or ""))
         if types[tn].get("universal", True):
             fields = fields + universal
+        bare: dict[str, list[str]] = {}  # entry -> the fields that hold it
         for f in fields:
             rel = relations.get(str(f.get("relation") or ""))
             if not rel or (tn, f["name"]) in _TARGETS_CHECKED_ELSEWHERE:
                 continue
+            if rel["name"] != "sources":  # the stricter check below reports those
+                for entry in bare_ids(data.get(f["name"])):
+                    bare.setdefault(entry, []).append(f["name"])
             allowed = [str(e.get("to")) for e in rel.get("edges", []) if e.get("from") in (tn, "any")]
             if not allowed or "any" in allowed:  # no edge from this type: the type check reports it
                 continue
             if rel["name"] == "sources":
                 value = data.get(f["name"])
                 for entry in value if isinstance(value, list) else [value]:
-                    if entry and not _LINK.fullmatch(str(entry).strip()):
+                    if isinstance(entry, list):  # [[X]] without quotes is a list in YAML
+                        while isinstance(entry, list) and len(entry) == 1:
+                            entry = entry[0]
+                        fail(f"{repo_path(path)}: {f['name']} entry {entry} has no quotes; "
+                             f"write \"[[{str(entry).removesuffix('.md')}]]\"")
+                    elif entry and not _LINK.fullmatch(str(entry).strip()):
                         fail(f"{repo_path(path)}: {f['name']} entry {entry} is not a wikilink")
             for stem in linked_pages(data.get(f["name"])):
                 target = type_of.get(stem)
                 if target and target not in allowed:
                     fail(f"{repo_path(path)}: {f['name']} links {stem} ({target}); "
                          f"relation {rel['name']} allows {', '.join(allowed)}")
+        if bare:  # one finding per page: a page made this way has many of them
+            fail(f"{repo_path(path)}: not a wikilink, write each in quotes and double brackets: " + "; ".join(
+                f"{entry} in {', '.join(names)} → \"[[{stem_of.get(_PAGE_ID.search(entry)[0], '<file name>')}]]\""
+                for entry, names in bare.items()))
 
 
 _OLD_LINK_SCOPE = ("sys42/spec/wiki", "sys42/method", ".agents", "sys42/custom")
@@ -607,16 +652,19 @@ _CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")  # CommonMark: a run
 _CODE_SPAN_LINES = re.compile(r"(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\n).)*?(?<!`)\1(?!`)", re.S)
 
 
-def strip_code(text: str) -> str:
-    """`text` without fenced blocks and code spans, which hold literal text."""
+def strip_code(text: str, mark: str = "") -> str:
+    """`text` without fenced blocks and code spans, which hold literal text.
+    A `mark` stands in for each, for a check that asks if there is any text."""
     out, in_fence = [], False
     for line in text.splitlines():
         if _FENCE.match(line.strip()):
             in_fence = not in_fence
+            if mark:
+                out.append(mark)
             continue
         if not in_fence:
             out.append(line)
-    return _CODE_SPAN_LINES.sub("", "\n".join(out))
+    return _CODE_SPAN_LINES.sub(mark, "\n".join(out))
 
 
 def lint_old_names() -> None:
@@ -715,6 +763,127 @@ def lint_placeholders(path: Path) -> None:
              "replace it with content or drop it")
 
 
+# A Markdown link to a Markdown file; only a link to a page of this wiki is a finding.
+_MARKDOWN_PAGE_LINK = re.compile(r"\]\((?!\w[\w+.-]*:|#)([^()\s]+\.md)(?:#[^()\s]*)?\)")
+# A measure whose number is still open, e.g. "in under X minutes".
+_OPEN_NUMBER = re.compile(
+    r"(?<![\w.*/-])(?:X{1,3}|Y{1,3})\s*(?:%|(?:percent|Prozent|ms|milliseconds?|seconds?|minutes?|hours?|days?|weeks?"
+    r"|months?|years?|euros?|EUR|Millisekunden?|Sekunden?|Minuten?|Stunden?|Tagen?|Wochen?|Monaten?|Jahren?)\b)")
+
+
+def lint_page_text(path: Path, pages: set[str]) -> None:
+    """Findings in the text of a wiki page: the frontmatter written twice, a
+    Markdown link to a page of this wiki, which leads nowhere on the website,
+    and a measure without its number. `pages` are the names of all pages: a
+    link to an original or a document of the repository is fine."""
+    text = strip_code(path.read_text(encoding="utf-8"))
+    m = _FM.match(text)
+    if m and re.match(r"\s*---\s*\n(?:id|type):", text[m.end():]):
+        fail(f"{repo_path(path)}: the frontmatter stands on the page twice; delete the second block")
+    for link in dict.fromkeys(_MARKDOWN_PAGE_LINK.findall(text)):
+        name = link.rsplit("/", 1)[-1].removesuffix(".md")
+        if name in pages and "archive/captured/" not in link:
+            fail(f"{repo_path(path)}: Markdown link to {link}; link a page with a wikilink, [[{name}]]")
+    for m in dict.fromkeys(m[0] for m in _OPEN_NUMBER.finditer(text)):
+        fail(f"{repo_path(path)}: \"{m}\" has no number yet; ask the human for it, "
+             "or say in words that it is open and raise an Issue")
+
+
+def lint_readable_frontmatter() -> None:
+    """Broken or missing frontmatter hides a page from every other check. This
+    runs last and reports the pages that no other check has parsed."""
+    paths = sorted((SPEC / "wiki").rglob("*.md")) if (SPEC / "wiki").is_dir() else []
+    paths += sorted(SOURCES.glob("*.md")) if SOURCES.is_dir() else []
+    for path in paths:
+        where = repo_path(path)
+        if path.parent == SOURCES and not _RECORD_NAME.match(path.name):
+            continue  # lint_source_records reports it
+        if not any(f.startswith((f"{where}: YAML error", f"{where}: no frontmatter")) for f in findings):
+            frontmatter(path)
+
+
+_RECORD_NAME = re.compile(r"SRC-\d{3,}")
+_ARCHIVED_ORIGIN = re.compile(r"(?:sys42/)?(?:spec/)?((?:archive/captured|inbox)/.+)")
+
+
+def lint_origin(path: Path) -> None:
+    """A record names the original by a path that exists, and the original is
+    as it was captured. An author, a system or a URL as origin is fine, and so
+    is a folder; the line endings of a text do not count, Git may change them."""
+    m = _FM.match(path.read_text(encoding="utf-8"))
+    try:
+        data = (yaml.safe_load(m.group(1)) or {}) if m else {}
+    except (ValueError, yaml.YAMLError):
+        return  # lint_readable_frontmatter reports it
+    origin = str(data.get("origin") or "").strip() if isinstance(data, dict) else ""
+    m = _ARCHIVED_ORIGIN.fullmatch(origin)
+    if not m:
+        return
+    original = SPEC / m[1]
+    folder = SPEC / ("inbox" if m[1].startswith("inbox") else "archive/captured")
+    if not original.resolve().is_relative_to(folder.resolve()):
+        fail(f"{repo_path(path)}: origin {origin} leads out of the archive; the original belongs in "
+             "sys42/spec/archive/captured/, and origin names it there")
+        return
+    if not original.exists():
+        fail(f"{repo_path(path)}: origin {origin} does not exist; the original belongs in "
+             "sys42/spec/archive/captured/, and origin names it there")
+        return
+    expected = str(data.get("sha256") or "").strip().lower()
+    if original.is_file():
+        if not re.fullmatch(r"[0-9a-f]{64}", expected):
+            fail(f"{repo_path(path)}: sha256 is missing or malformed, so no check sees a change of {origin}; "
+                 "record the output of `shasum -a 256`")
+            return
+        content = original.read_bytes()
+        versions = [content]
+        if b"\0" not in content:  # text
+            lf = content.replace(b"\r\n", b"\n")
+            versions += [lf, lf.replace(b"\n", b"\r\n")]
+        if expected not in {hashlib.sha256(v).hexdigest() for v in versions}:
+            fail(f"{repo_path(path)}: the original {origin} has changed since its capture (sha256); "
+                 "never edit an original. Restore it, or capture the new version")
+
+
+def remind_of_final_check() -> None:
+    """Name the final check of Capture while a new source record is not committed.
+
+    The lint cannot judge content. But it runs right before the commit, and a
+    model that read the skill many turns ago forgets the check by then."""
+    try:
+        status = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all", "--", str(SOURCES)],
+                                capture_output=True, text=True, cwd=ROOT)
+    except OSError:
+        return
+    if status.returncode == 0 and any(line[:2] in ("??", "A ", "AM") and "/SRC-" in line
+                                      for line in status.stdout.splitlines()):
+        print("A capture is not committed yet. The lint cannot compare the pages with the original. If you have not\n"
+              "done it, do the final check of the sys42-capture skill now: open the original again and look for what\n"
+              "is missing, changed, invented or was never asked. Report the result, then commit.")
+
+
+def lint_source_records() -> None:
+    """A source record keeps no empty section: a round that settled nothing is
+    left out, and one that was skipped still has to be held. The folder holds
+    only records, each with an original that is still as captured."""
+    for path in sorted(SOURCES.glob("*.md")) if SOURCES.is_dir() else []:
+        if not _RECORD_NAME.match(path.name):
+            fail(f"{repo_path(path)}: no source record; an original belongs in sys42/spec/archive/captured/")
+            continue
+        lint_origin(path)
+        raw = mmodel.split(path.read_text(encoding="utf-8"))[1]
+        body = strip_code(raw)
+        parts = re.split(r"^##\s+(.+?)\s*$", strip_code(raw, "code"), flags=re.M)
+        for heading, content in zip(parts[1::2], parts[2::2]):
+            if not content.strip():
+                fail(f"{repo_path(path)}: section \"{heading}\" is empty; hold the round and record "
+                     "its answers, or leave the section out if there was nothing to ask")
+        m = _PLACEHOLDER.search(body)
+        if m:
+            fail(f"{repo_path(path)}: template placeholder {m[0][:50]} left on the page; "
+                 "replace it with content or drop it")
+
+
 def lint_page_stereotypes(spec: dict, stereotypes: dict, model: "mmodel.Metamodel") -> None:
     """A goal or domain-term page carries a known stereotype and only the
     fields of its type and stereotype."""
@@ -736,6 +905,75 @@ def lint_page_stereotypes(spec: dict, stereotypes: dict, model: "mmodel.Metamode
         for key in sorted(set(data) - allowed):
             fail(f"{where}: field {key} is not declared by {name}"
                  + (f" for stereotype {kind}" if kind else " without a stereotype"))
+
+
+# Types whose own check above reports empty required fields, and undeclared ones.
+_REQUIRED_CHECKED_ELSEWHERE = {"diagram", "functional-requirement", roadmap.TYPE}
+_DECLARED_CHECKED_ELSEWHERE = {"goal", "domain-term"} | _REQUIRED_CHECKED_ELSEWHERE
+_FILLED_ON_EVERY_PAGE = ("id", "type", "title", "status", "created", "updated")
+
+
+def is_date(value: object) -> bool:
+    text = str(value)
+    try:
+        return date.fromisoformat(text).isoformat() == text
+    except ValueError:
+        return False
+
+
+def lint_page_fields(model: "mmodel.Metamodel") -> None:
+    """The fields every page has, whatever its type: filled, a status of the
+    type's lifecycle, valid dates, and on an Issue a `resolved:` date exactly
+    when it is closed. For a type without a check of its own also: only
+    declared fields, and the required ones filled."""
+    lifecycles = model.meta.get("lifecycles") or {}
+    paths = sorted((SPEC / "wiki").rglob("*.md")) if (SPEC / "wiki").is_dir() else []
+    paths += sorted(SOURCES.glob("SRC-*.md")) if SOURCES.is_dir() else []
+    for path in paths:
+        try:  # a page this check cannot read is lint_readable_frontmatter's concern
+            data = mmodel.load_yaml(path.read_text(encoding="utf-8"))
+        except (ValueError, yaml.YAMLError):
+            continue
+        if not data:
+            continue
+        where = repo_path(path)
+        for name in _FILLED_ON_EVERY_PAGE:
+            if empty(data.get(name)):
+                fail(f"{where}: field {name} is missing or empty")
+        type_name = str(data.get("type") or "")
+        spec = model.types.get(type_name)
+        if not spec:
+            if type_name:
+                fail(f"{where}: unknown type {type_name}")
+            continue
+        stereotype = str(data.get("stereotype") or "")
+        fields = model.fields(type_name, stereotype)
+        if type_name not in _DECLARED_CHECKED_ELSEWHERE:
+            for key in sorted(set(data) - model.allowed_keys(type_name, stereotype)):
+                fail(f"{where}: field {key} is not declared by {type_name}")
+        if type_name not in _REQUIRED_CHECKED_ELSEWHERE:
+            for field in fields:
+                if field["name"] == "stereotype" and type_name in _DECLARED_CHECKED_ELSEWHERE:
+                    continue  # lint_page_stereotypes reports it
+                if field.get("required") and empty(data.get(field["name"])):
+                    fail(f"{where}: required field {field['name']} is missing or empty")
+        status = data.get("status")
+        allowed = lifecycles.get(spec.get("lifecycle")) or []
+        if not empty(status) and allowed and status not in allowed:
+            fail(f"{where}: status {status} is not one of {', '.join(allowed)}")
+        dates = {"created", "updated"} | {f["name"] for f in fields if f.get("kind") == "date"}
+        for name in sorted(dates):
+            value = data.get(name)
+            if name == "decided" and is_date(f"{value}-01"):
+                continue  # only the month is known; asking for a day would make the author invent one
+            if not empty(value) and not is_date(value):
+                fail(f"{where}: {name} {value} is not a date in YYYY-MM-DD format")
+        if type_name == "issue" and not empty(status):
+            closed = status in ("resolved", "wontfix")
+            if closed and empty(data.get("resolved")):
+                fail(f"{where}: status is {status}, but resolved: has no date")
+            elif not closed and not empty(data.get("resolved")):
+                fail(f"{where}: resolved: has a date, but status is {status}")
 
 
 # Keys a metamodel page no longer carries (meta#140), and what replaced them.
@@ -1065,7 +1303,8 @@ def main() -> int:
     if roadmap.TYPE in types:
         lint_roadmap(model)
 
-    lint_unique_ids()
+    lint_page_fields(model)
+    lint_unique_ids(types)
     lint_translations()
     lint_old_names()
     lint_citations()
@@ -1207,11 +1446,16 @@ def main() -> int:
                 fail(f"{repo_path(path)}:{n}: cites {cited}; a project numbers its own, "
                      "so state the rule or reason in words")
 
-    for path in sorted((SPEC / "wiki").rglob("*.md")) if (SPEC / "wiki").is_dir() else []:
+    wiki_pages = sorted((SPEC / "wiki").rglob("*.md")) if (SPEC / "wiki").is_dir() else []
+    page_names = {p.stem for p in [*wiki_pages, *SOURCES.glob("SRC-*.md")]}
+    for path in wiki_pages:
         text = _CODE_SPAN.sub("", re.sub(r"^(`{3,}|~{3,}).*?^\1", "", path.read_text(encoding="utf-8"), flags=re.M | re.S))
         if re.search(r"\{\{(id|title|date)\}\}", text):
             fail(f"{repo_path(path)}: template variable left on the page")
         lint_placeholders(path)
+        lint_page_text(path, page_names)
+    lint_source_records()
+    lint_readable_frontmatter()
 
     if findings:
         print(f"metamodel-lint: {len(findings)} finding(s)")
@@ -1226,6 +1470,7 @@ def main() -> int:
     print(f"metamodel-lint: OK — {len(types)} types, {len(stereotypes)} stereotypes "
           f"({classifications} classification values without a page), {len(relations)} relations, "
           f"{len(sections)} sections, {len(projections)} projections, {len(rules)} rules")
+    remind_of_final_check()
     return 0
 
 

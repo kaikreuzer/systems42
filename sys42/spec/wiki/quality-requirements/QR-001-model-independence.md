@@ -4,9 +4,9 @@ type: quality-requirement
 title: Model independence
 status: draft
 created: 2026-10-07
-updated: 2026-12-02
-sources: ["[[SRC-004-additional-requirements]]", "[[SRC-042-requirements-for-types-and-templates]]"]
-related: ["[[QR-002-harness-independence]]", "[[QR-010-small-agent-context]]", "[[DT-002-starter-kit]]", "[[ISS-003-standard-definition-for-review-ready-spec]]", "[[ISS-007-pass-thresholds-for-model-and-harness-independence]]"]
+updated: 2026-12-29
+sources: ["[[SRC-004-additional-requirements]]", "[[SRC-042-requirements-for-types-and-templates]]", "[[SRC-064-findings-from-the-shop-example-runs]]"]
+related: ["[[QR-002-harness-independence]]", "[[QR-010-small-agent-context]]", "[[DT-002-starter-kit]]", "[[ISS-003-standard-definition-for-review-ready-spec]]", "[[ISS-007-pass-thresholds-for-model-and-harness-independence]]", "[[ISS-028-does-mistral-5-nano-pass-the-reference-capture-on-own-hardwa]]"]
 tags: [quality-requirement]
 dimensions: [flexible]
 priority: should
@@ -33,6 +33,11 @@ bound to one LLM vendor.
   OpenCode as harnesses, two frontier models of different vendors and one
   local LLM. A first cross run confirms the set (human decision, 2026-12-02,
   [[ISS-007-pass-thresholds-for-model-and-harness-independence|ISS-007]]).
+  The local LLM is Mistral 5 Nano. Until own hardware is available, it may run
+  in the vendor's cloud ([[ISS-028-does-mistral-5-nano-pass-the-reference-capture-on-own-hardwa|ISS-028]]).
+  Local models of 26 to 32 billion parameters are not in the set for now. A
+  model of this size did not pass the reference capture without help
+  ([[SRC-064-findings-from-the-shop-example-runs|SRC-064]]).
 
 > [!note] Evidence
 > The human observed that a run with Claude Sonnet ignored the req42 [[PAM]]

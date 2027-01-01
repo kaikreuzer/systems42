@@ -7,6 +7,7 @@ Run from the repository root:
     python3 maintainer/tests/test_metamodel_lint.py
 """
 import re
+import hashlib
 import shutil
 import subprocess
 import sys
@@ -47,9 +48,24 @@ def test_broken_input_is_a_finding_not_a_crash():
     assert "section R3 is declared by both" in r.stdout, r.stdout
 
 
-def _lint_copy(setup, *args: str, dangling: bool = False) -> subprocess.CompletedProcess:
+def _fill_universal(root: Path) -> None:
+    """Give the pages of a test the title, status and dates it leaves out."""
+    spec = root / "sys42" / "spec"
+    for path in [*(spec / "wiki").rglob("*.md"), *(spec / "archive" / "sources").glob("SRC-*.md")]:
+        text = path.read_text(encoding="utf-8")
+        if not text.startswith("---\n"):
+            continue
+        status = {"ISS": "open", "SRC": "captured"}.get(path.name[:3], "draft")
+        lines = [f"{key}: {value}\n" for key, value in (
+            ("title", "x"), ("status", status), ("created", "2026-01-01"), ("updated", "2026-01-01"))
+            if not re.search(rf"^{key}:", text, re.M)]
+        path.write_text("---\n" + "".join(lines) + text[4:], encoding="utf-8")
+
+
+def _lint_copy(setup, *args: str, dangling: bool = False, fill: bool = True) -> subprocess.CompletedProcess:
     """Run the lint, with `args`, on a copy of the schema plus whatever `setup(root)` adds.
-    Most tests link pages they do not create; those findings stay in the output only with `dangling`."""
+    Most tests link pages they do not create; those findings stay in the output only with `dangling`.
+    Most leave out the title, status and dates of a page; without `fill` they stay out."""
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         for rel in ("sys42/method/metamodel", "sys42/method/anchors", "sys42/method/templates"):
@@ -61,6 +77,8 @@ def _lint_copy(setup, *args: str, dangling: bool = False) -> subprocess.Complete
         (root / "sys42" / "custom" / "stereotypes").mkdir(parents=True)
         (root / "sys42" / "custom" / "templates" / "en").mkdir(parents=True)
         setup(root)
+        if fill:
+            _fill_universal(root)
         r = subprocess.run([sys.executable, str(root / LINT), *args], capture_output=True, text=True, cwd=root)
     if not dangling:
         r.stdout = "".join(line for line in r.stdout.splitlines(keepends=True) if "resolves to no file" not in line)
@@ -279,21 +297,21 @@ def test_use_case_implemented_only_with_its_refining_stories():
     uc = ("stereotype: use-case\nlevel: sea\nprimary-actor: \"[[STK-001-x]]\"\n"
           "use-case-scope: \"[[BB-001-x]]\"\n")
     def setup(root):
-        _fr(root, "UC-001-done", uc + "delivery: implemented\n" + ok)
-        _fr(root, "FR-001-story-done", "stereotype: agile\nlevel: story\nparent: [\"[[UC-001-done]]\"]\n"
+        _fr(root, "FR-101-done", uc + "delivery: implemented\n" + ok)
+        _fr(root, "FR-001-story-done", "stereotype: agile\nlevel: story\nparent: [\"[[FR-101-done]]\"]\n"
                                       "delivery: implemented\n" + ok)
-        _fr(root, "UC-002-claims-done", uc + "delivery: implemented\n" + ok)
-        _fr(root, "FR-002-story-unchecked", "stereotype: agile\nlevel: story\nparent: [\"[[UC-002-claims-done]]\"]\n")
-        _fr(root, "FR-003-feature-empty", "stereotype: agile\nlevel: feature\nparent: [\"[[UC-002-claims-done]]\"]\n")
-        _fr(root, "UC-003-partial", uc + "delivery: partial\n" + ok)
-        _fr(root, "FR-004-story-open", "stereotype: agile\nlevel: story\nparent: [\"[[UC-003-partial]]\"]\n")
+        _fr(root, "FR-102-claims-done", uc + "delivery: implemented\n" + ok)
+        _fr(root, "FR-002-story-unchecked", "stereotype: agile\nlevel: story\nparent: [\"[[FR-102-claims-done]]\"]\n")
+        _fr(root, "FR-003-feature-empty", "stereotype: agile\nlevel: feature\nparent: [\"[[FR-102-claims-done]]\"]\n")
+        _fr(root, "FR-103-partial", uc + "delivery: partial\n" + ok)
+        _fr(root, "FR-004-story-open", "stereotype: agile\nlevel: story\nparent: [\"[[FR-103-partial]]\"]\n")
     r = _lint_copy(setup)
     assert "Traceback" not in r.stderr, r.stderr
     out = r.stdout
-    assert "UC-001-done" not in out, out
-    assert "UC-002-claims-done.md: delivery implemented, but refining story FR-002-story-unchecked is without delivery" in out, out
-    assert "UC-002-claims-done.md: delivery implemented, but refining FR-003-feature-empty has no stories" in out, out
-    assert "UC-003-partial" not in out, out
+    assert "FR-101-done" not in out, out
+    assert "FR-102-claims-done.md: delivery implemented, but refining story FR-002-story-unchecked is without delivery" in out, out
+    assert "FR-102-claims-done.md: delivery implemented, but refining FR-003-feature-empty has no stories" in out, out
+    assert "FR-103-partial" not in out, out
 
 
 def test_use_case_delivery_ignores_withdrawn_stories_and_resolves_path_links():
@@ -301,22 +319,22 @@ def test_use_case_delivery_ignores_withdrawn_stories_and_resolves_path_links():
     uc = ("stereotype: use-case\nlevel: sea\nprimary-actor: \"[[STK-001-x]]\"\n"
           "use-case-scope: \"[[BB-001-x]]\"\n")
     def setup(root):
-        _fr(root, "UC-001-done", uc + "delivery: implemented\n" + ok)
-        _fr(root, "FR-001-story-done", "stereotype: agile\nlevel: story\nparent: [\"[[UC-001-done]]\"]\n"
+        _fr(root, "FR-101-done", uc + "delivery: implemented\n" + ok)
+        _fr(root, "FR-001-story-done", "stereotype: agile\nlevel: story\nparent: [\"[[FR-101-done]]\"]\n"
                                       "delivery: implemented\n" + ok)
         _fr(root, "FR-002-story-withdrawn", "stereotype: agile\nlevel: story\nstatus: deprecated\n"
-                                          "parent: [\"[[UC-001-done]]\"]\ndelivery: removed\n" + ok)
-        _fr(root, "UC-003-live-removed", uc + "delivery: implemented\n" + ok)
+                                          "parent: [\"[[FR-101-done]]\"]\ndelivery: removed\n" + ok)
+        _fr(root, "FR-103-live-removed", uc + "delivery: implemented\n" + ok)
         _fr(root, "FR-004-story-removed-but-valid", "stereotype: agile\nlevel: story\nstatus: accepted\n"
-                                                    "parent: [\"[[UC-003-live-removed]]\"]\ndelivery: removed\n" + ok)
-        _fr(root, "UC-002-pathy", uc + "delivery: implemented\n" + ok)
+                                                    "parent: [\"[[FR-103-live-removed]]\"]\ndelivery: removed\n" + ok)
+        _fr(root, "FR-102-pathy", uc + "delivery: implemented\n" + ok)
         _fr(root, "FR-003-story-unchecked", "stereotype: agile\nlevel: story\n"
-                                           "parent: [\"[[sys42/spec/wiki/functional-requirements/UC-002-pathy|x]]\"]\n")
+                                           "parent: [\"[[sys42/spec/wiki/functional-requirements/FR-102-pathy|x]]\"]\n")
     r = _lint_copy(setup)
     assert "Traceback" not in r.stderr, r.stderr
-    assert "UC-001-done" not in r.stdout, r.stdout
-    assert "UC-003-live-removed.md: delivery implemented, but refining story FR-004-story-removed-but-valid is removed" in r.stdout, r.stdout
-    assert "UC-002-pathy.md: delivery implemented, but refining story FR-003-story-unchecked" in r.stdout, r.stdout
+    assert "FR-101-done" not in r.stdout, r.stdout
+    assert "FR-103-live-removed.md: delivery implemented, but refining story FR-004-story-removed-but-valid is removed" in r.stdout, r.stdout
+    assert "FR-102-pathy.md: delivery implemented, but refining story FR-003-story-unchecked" in r.stdout, r.stdout
 
 
 
@@ -452,8 +470,8 @@ def test_resource_pages_reject_invalid_fields_and_member_links():
     result = _lint_copy(setup)
     assert "Traceback" not in result.stderr, result.stderr
     for name, finding in (
-        ("RES-001-missing-kind", "kind is required"),
-        ("RES-002-bad-kind", "kind is required"),
+        ("RES-001-missing-kind", "required field kind is missing or empty"),
+        ("RES-002-bad-kind", "kind staff is not one of"),
         ("RES-003-amount-only", "amount and unit must be recorded together"),
         ("RES-004-unit-only", "amount and unit must be recorded together"),
         ("RES-005-not-number", "amount must be a finite number"),
@@ -509,6 +527,9 @@ def test_roadmap_accepts_disjoint_slices_and_whole_custom_requirements():
               'kind: deliverable\nresponsible: "[[STK-001-owner]]"\ntargets: [{to: "[[BB-001-system]]"}]\n')
         _page(root, "sys42/spec/wiki/roadmap", "RDM-004-plan", "roadmap-entry",
               'kind: deliverable\ntargets: [{to: "[[FR-003-epic]]"}, {to: "[[FR-002-scenario]]"}]\n')
+        # Models filled an outlook with any requirement, because the field had to have one.
+        _page(root, "sys42/spec/wiki/roadmap", "RDM-005-outlook", "roadmap-entry", "kind: release\nrelease-key: v2\ntargets: []\n")
+        _page(root, "sys42/spec/wiki/roadmap", "RDM-006-empty", "roadmap-entry", "kind: release\nrelease-key: v3\ntargets:\n")
 
     result = _lint_copy(setup)
     assert result.returncode == 0, result.stdout + result.stderr
@@ -530,12 +551,16 @@ def test_roadmap_reports_overlap_and_invalid_release_targets():
               'kind: release\nrelease-key: v7\ntargets: [{to: "[[FR-001-use-case]]", slice: main}]\n')
         _page(root, "sys42/spec/wiki/roadmap", "RDM-008-repeated-whole", "roadmap-entry",
               'kind: release\nrelease-key: v8\ntargets: [{to: "[[FR-001-use-case]]"}]\n')
+        _page(root, "sys42/spec/wiki/roadmap", "RDM-009-no-release", "roadmap-entry", "kind: deliverable\ntargets: []\n")
+        _page(root, "sys42/spec/wiki/roadmap", "RDM-010-no-list", "roadmap-entry", "kind: release\nrelease-key: v10\ntargets: false\n")
 
     result = _lint_copy(setup)
     assert result.returncode == 1, result.stdout + result.stderr
     assert "Traceback" not in result.stderr, result.stderr
     for finding in (
         "FR-001-use-case: overlapping scope (main, whole) in releases v1 and v2",
+        "RDM-009-no-release.md: targets must list at least one",
+        "RDM-010-no-list.md: targets must list at least one",
         "FR-001-use-case: overlapping scope (main, main) in releases v1 and v7",
         "FR-001-use-case: overlapping scope (whole, whole) in releases v2 and v8",
         "slice 1a1 does not exist",
@@ -566,6 +591,34 @@ def test_two_pages_never_share_an_id():
             "sys42/spec/wiki/functional-requirements/FR-001-checkout.md") in r.stdout, r.stdout
     assert "FR-002-ok" not in r.stdout, r.stdout
 
+
+
+def test_an_id_has_the_prefix_of_its_type():
+    def setup(root):
+        _fr(root, "FR-001-ok", "stereotype: agile\nlevel: story\n")
+        folder = root / "sys42" / "spec" / "wiki" / "external-interfaces"
+        folder.mkdir(parents=True)
+        for stem in ("EXT-001-payment", "EIF-002-ok"):
+            (folder / f"{stem}.md").write_text(
+                f"---\nid: {stem[:7]}\ntype: external-interface\ntitle: x\n---\n", encoding="utf-8")
+    out = _lint_copy(setup).stdout
+    assert "EXT-001-payment.md: ID EXT-001 must use the prefix EIF" in out, out
+    assert "EIF-002-ok.md: ID" not in out and "FR-001-ok.md: ID" not in out, out
+
+
+def test_a_resource_drives_a_decision_but_not_a_building_block():
+    def setup(root):
+        for folder, stem, head in (
+                ("resources", "RES-001-hour", "type: resource\nkind: time\n"),
+                ("decisions", "DR-001-sqlite", 'type: decision-record\ndrivers: ["[[RES-001-hour]]"]\n'),
+                ("solution-strategy", "SOL-001-shop", 'type: solution-strategy\ndrivers: ["[[RES-001-hour]]"]\n'),
+                ("building-blocks", "BB-001-shop", 'type: building-block\ndrivers: ["[[RES-001-hour]]"]\n')):
+            path = root / "sys42" / "spec" / "wiki" / folder / f"{stem}.md"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(f"---\nid: {stem.rsplit('-', 1)[0]}\ntitle: x\n{head}---\n", encoding="utf-8")
+    out = _lint_copy(setup).stdout
+    assert "BB-001-shop.md: drivers links RES-001-hour (resource)" in out, out
+    assert "DR-001-sqlite.md: drivers" not in out and "SOL-001-shop.md: drivers" not in out, out
 
 
 def test_translations_map_language_codes_to_text():
@@ -697,12 +750,145 @@ def test_a_template_placeholder_left_on_a_page_is_flagged():
     assert "templates/" not in out, out
 
 
+def test_a_relation_names_a_page_only_by_wikilink():
+    # A Capture wrote `drivers: [FR-001]` on every page: the dashboard followed none of them.
+    def setup(root):
+        _page(root, "sys42/spec/wiki/stakeholders", "STK-001-owner", "stakeholder")
+        _page(root, "sys42/spec/wiki/goals", "GOAL-001-bare", "goal",
+              "stereotype: objective\nbeneficiary: [STK-001]\nrelated: [STK-001, STK-999]\n")
+        _page(root, "sys42/spec/wiki/issues", "ISS-001-unquoted", "issue", "raised-by: agent\nowner: [[STK-001-owner]]\n")
+        _page(root, "sys42/spec/wiki/issues", "ISS-002-ok", "issue", 'raised-by: agent\nowner: "[[STK-001-owner]]"\n')
+    r = _lint_copy(setup)
+    assert "Traceback" not in r.stderr, r.stderr
+    out = r.stdout
+    assert ('GOAL-001-bare.md: not a wikilink, write each in quotes and double brackets: '
+            'STK-001 in ') in out, out
+    assert '→ "[[STK-001-owner]]"; STK-999 in related → "[[<file name>]]"' in out, out
+    assert out.count("GOAL-001-bare.md: not a wikilink") == 1, out
+    assert 'ISS-001-unquoted.md: not a wikilink' in out, out
+    assert "ISS-002-ok" not in out, out
+
+
+def test_page_text_links_pages_by_wikilink_and_names_its_numbers():
+    con, qr = "sys42/spec/wiki/constraints", "sys42/spec/wiki/quality-requirements"
+    bodies = {
+        (con, "CON-001-link"): "See [CON-002](../constraints/CON-002-ok.md#Scope).\n",
+        (con, "CON-002-ok"): "See [the docs](https://example.org/a.md), [below](#Scope), `[x](y.md)` and\n"
+                             "[[CON-001-link]], [the original](../../archive/captured/brief.md), [the guide](../../../../docs/guide.md).\n"
+                             "Radiator X 10 minutes away, an X-ray, 5 minutes, 4X%.\n",
+        (qr, "QR-001-open"): "Someone orders in under X minutes, in XX % of the cases.\n",
+        (qr, "QR-002-de"): "Die Seite l\u00e4dt in unter X Sekunden.\n",
+    }
+
+    def setup(root):
+        for (folder, name), body in bodies.items():
+            _page(root, folder, name, "constraint" if folder == con else "quality-requirement", "dimensions: [usable]\n" if folder == qr else "")
+            with (root / folder / f"{name}.md").open("a", encoding="utf-8") as f:
+                f.write("\n" + body)
+    r = _lint_copy(setup)
+    assert "Traceback" not in r.stderr, r.stderr
+    out = r.stdout
+    assert "CON-001-link.md: Markdown link to ../constraints/CON-002-ok.md" in out and "[[CON-002-ok]]" in out, out
+    assert 'QR-001-open.md: "X minutes" has no number yet' in out and 'QR-001-open.md: "XX %"' in out, out
+    assert 'QR-002-de.md: "X Sekunden" has no number yet' in out, out
+    assert "CON-002-ok.md:" not in out, out
+
+
+def test_frontmatter_stands_once_and_sources_are_quoted():
+    wiki = "sys42/spec/wiki/constraints"
+
+    def setup(root):
+        for name in ("CON-001-twice", "CON-002-unquoted", "CON-003-ok"):
+            _page(root, wiki, name, "constraint")
+        page = root / wiki / "CON-001-twice.md"
+        text = page.read_text(encoding="utf-8")
+        page.write_text(text[:text.index("\n---", 3) + 5] + text, encoding="utf-8")
+        page = root / wiki / "CON-002-unquoted.md"
+        text = page.read_text(encoding="utf-8")
+        text = "\n".join(l for l in text.splitlines() if not l.startswith("sources:"))
+        page.write_text(text.replace("---\n", "---\nsources: [ [[SRC-001-x.md]] ]\n", 1) + "\n", encoding="utf-8")
+    r = _lint_copy(setup)
+    assert "Traceback" not in r.stderr, r.stderr
+    out = r.stdout
+    assert "CON-001-twice.md: the frontmatter stands on the page twice" in out, out
+    assert 'CON-002-unquoted.md: sources entry SRC-001-x.md has no quotes; write "[[SRC-001-x]]"' in out, out
+    assert "CON-003-ok" not in out, out
+
+
+def test_source_records_name_an_unchanged_original():
+    src, captured = "sys42/spec/archive/sources", "sys42/spec/archive/captured"
+    good = hashlib.sha256(b"one\ntwo\n").hexdigest()
+
+    def setup(root):
+        (root / captured).mkdir(parents=True)
+        (root / captured / "a.md").write_bytes(b"one\ntwo\n")
+        (root / captured / "crlf.md").write_bytes(b"one\r\ntwo\r\n")
+        (root / captured / "folder").mkdir()
+        for name, extra in (("SRC-001-ok", f"origin: archive/captured/a.md\nsha256: {good}\n"),
+                            ("SRC-002-ok-crlf", f"origin: sys42/spec/archive/captured/crlf.md\nsha256: {good}\n"),
+                            ("SRC-003-ok-url", "origin: https://example.org/inbox/x.md\nsha256: n/a\n"),
+                            ("SRC-004-ok-folder", "origin: archive/captured/folder/\n"),
+                            ("SRC-005-gone", f"origin: sys42/spec/inbox/a.md\nsha256: {good}\n"),
+                            ("SRC-006-changed", f"origin: archive/captured/a.md\nsha256: {'a' * 64}\n"),
+                            ("SRC-007-broken", 'captured-pages: ["[[CON-001-x, "[[CON-002-x]]"]\n')):
+            _page(root, src, name, "source", extra)
+        (root / src / "interview.md").write_text("The original.\n", encoding="utf-8")
+        (root / "secret.md").write_bytes(b"outside")
+        (root / captured / "link.md").symlink_to(root / "secret.md")
+        (root / captured / "a.bin").write_bytes(b"\0one\r\n")
+        binary = hashlib.sha256(b"\0one\n").hexdigest()
+        _page(root, src, "SRC-008-up", "source", f"origin: archive/captured/../../../../secret.md\nsha256: {'a' * 64}\n")
+        _page(root, src, "SRC-009-symlink", "source", f"origin: archive/captured/link.md\nsha256: {'a' * 64}\n")
+        _page(root, src, "SRC-010-binary", "source", f"origin: archive/captured/a.bin\nsha256: {binary}\n")
+        _page(root, src, "SRC-013-empty", "source", "origin: archive/captured/a.md\nsha256:\n")
+        _page(root, src, "SRC-014-short", "source", "origin: archive/captured/a.md\nsha256: abc123\n")
+        (root / src / "SRC-011-none.md").write_text("Only text.\n", encoding="utf-8")
+        (root / src / "SRC-012-open.md").write_text("---\nid: SRC-012\ntype: source\n\nText.\n", encoding="utf-8")
+    r = _lint_copy(setup)
+    assert "Traceback" not in r.stderr, r.stderr
+    out = r.stdout
+    assert "SRC-005-gone.md: origin sys42/spec/inbox/a.md does not exist" in out, out
+    assert "SRC-006-changed.md: the original archive/captured/a.md has changed" in out, out
+    assert "SRC-007-broken.md: YAML error" in out, out
+    assert "interview.md: no source record" in out, out
+    for name in ("SRC-008-up", "SRC-009-symlink"):
+        assert f"{name}.md: origin" in out and "leads out of the archive" in out, out
+        assert f"{name}.md: the original" not in out, out
+    assert "SRC-010-binary.md: the original archive/captured/a.bin has changed" in out, out
+    for name in ("SRC-013-empty", "SRC-014-short"):
+        assert f"{name}.md: sha256 is missing or malformed" in out, out
+    for name in ("SRC-011-none", "SRC-012-open"):
+        assert out.count(f"{name}.md: no frontmatter") == 1, out
+    assert "-ok" not in out, out
+
+
+def test_a_source_record_keeps_no_empty_section():
+    src = "sys42/spec/archive/sources"
+
+    def setup(root):
+        for name, body in (("SRC-001-empty", "One line.\n\n## Closing round\n\n## Decisions in the opening round\n- x\n"),
+                           ("SRC-002-placeholder", "One line.\n\n## Closing round\n1. {question} \u2192 {answer}\n"),
+                           ("SRC-003-ok", "One line.\n\n## Closing round\n1. Who? \u2192 Georg\n"),
+                           ("SRC-004-left-out", "One line.\n"),
+                           ("SRC-005-code", "One line.\n\n## Closing round\n`make test {x}`\n\n"
+                                            "## Decisions in the opening round\n```\nrun\n```\n")):
+            _page(root, src, name, "source")
+            with (root / src / f"{name}.md").open("a", encoding="utf-8") as f:
+                f.write("\n" + body)
+    r = _lint_copy(setup)
+    assert "Traceback" not in r.stderr, r.stderr
+    out = r.stdout
+    assert 'SRC-001-empty.md: section "Closing round" is empty' in out, out
+    assert "SRC-002-placeholder.md: template placeholder {question}" in out, out
+    assert "SRC-003-ok" not in out and "SRC-004-left-out" not in out and "SRC-005" not in out, out
+
+
 def test_any_in_a_pairing_allows_every_type():
     # `related` connects any type to any type, `sources` any type to a source,
-    # `ingested-pages` a source to any type.
+    # `captured-pages` a source to any type.
     def setup(root):
         _page(root, "sys42/spec/wiki/stakeholders", "STK-001-x", "stakeholder")
-        _page(root, "sys42/spec/archive/sources", "SRC-001-x", "source", 'ingested-pages: ["[[STK-001-x]]"]\n')
+        _page(root, "sys42/spec/archive/sources", "SRC-001-x", "source", 'captured-pages: ["[[STK-001-x]]"]\n')
         _fr(root, "FR-001-ok", _STORY + 'sources: ["[[SRC-001-x]]"]\nrelated: ["[[STK-001-x]]", "[[SRC-001-x]]"]\n')
         _fr(root, "FR-002-source-wrong", _STORY + 'sources: ["[[STK-001-x]]"]\n')
     r = _lint_copy(setup)
@@ -1059,6 +1245,150 @@ def test_stories_under_an_epic_under_a_use_case_count():
     assert "FR-005-uc-open.md: delivery implemented, but refining story FR-007-story-open is without delivery" in out, out
 
 
+def test_reminds_of_the_final_check_until_the_capture_is_committed():
+    def setup(commit):
+        def run(root):
+            git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.org"]
+            _roadmap_fixtures(root)
+            subprocess.run([*git, "init", "-q"], cwd=root, check=True)
+            _page(root, "sys42/spec/archive/sources", "SRC-001-interview", "source",
+                  "origin: a conversation\nsha256: n/a\n")
+            if commit:
+                subprocess.run([*git, "add", "-A"], cwd=root, check=True)
+                subprocess.run([*git, "commit", "-qm", "x"], cwd=root, check=True)
+        return run
+    reminder = "do the final check of the sys42-capture skill now"
+    pending, done = _lint_copy(setup(False)), _lint_copy(setup(True))
+    assert pending.returncode == 0 and reminder in pending.stdout, pending.stdout + pending.stderr
+    assert done.returncode == 0 and reminder not in done.stdout, done.stdout + done.stderr
+
+
+def test_a_new_project_without_a_source_gets_no_reminder():
+    def setup(root):
+        _roadmap_fixtures(root)
+        subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+        (root / "sys42/spec/archive/sources/.gitkeep").touch()
+    r = _lint_copy(setup)
+    assert r.returncode == 0 and "final check" not in r.stdout, r.stdout + r.stderr
+
+
+_HEAD = "status: draft\ncreated: 2026-01-01\nupdated: 2026-01-02\n"
+_WIKI = "sys42/spec/wiki"
+
+
+def test_every_page_fills_the_universal_fields():
+    def setup(root):
+        _page(root, f"{_WIKI}/stakeholders", "STK-001-ok", "stakeholder", _HEAD)
+        _page(root, f"{_WIKI}/stakeholders", "STK-002-bare", "stakeholder", "status:\ncreated: 2026-01-01\n")
+        (root / _WIKI / "stakeholders" / "STK-003-no-title.md").write_text(
+            f"---\nid: STK-003\ntype: stakeholder\n{_HEAD}---\n", encoding="utf-8")
+        (root / _WIKI / "stakeholders" / "STK-004-no-type.md").write_text(
+            f"---\nid: STK-004\ntitle: x\n{_HEAD}---\n", encoding="utf-8")
+        _page(root, f"{_WIKI}/stakeholders", "STK-005-odd", "person", _HEAD)
+    out = _lint_copy(setup, fill=False).stdout
+    assert "STK-001-ok" not in out, out
+    assert "STK-002-bare.md: field status is missing or empty" in out, out
+    assert "STK-002-bare.md: field updated is missing or empty" in out, out
+    assert "STK-002-bare.md: field created" not in out, out
+    assert "STK-003-no-title.md: field title is missing or empty" in out, out
+    assert "STK-004-no-type.md: field type is missing or empty" in out, out
+    assert "STK-005-odd.md: unknown type person" in out, out
+
+
+def test_a_goal_fills_the_required_fields_of_its_stereotype():
+    def setup(root):
+        page = root / "sys42/method/metamodel/stereotypes/stereotype.goal.objective.md"
+        text = page.read_text(encoding="utf-8")
+        assert "\nfields:\n" in text, text
+        page.write_text(text.replace("\nfields:\n", "\nfields:\n  - {name: sponsor, kind: scalar, required: true}\n", 1), encoding="utf-8")
+        _page(root, f"{_WIKI}/goals", "GOAL-001-ok", "goal", "stereotype: objective\nsponsor: x\n")
+        _page(root, f"{_WIKI}/goals", "GOAL-002-blank", "goal", 'stereotype: objective\nsponsor: "  "\n')
+        _page(root, f"{_WIKI}/goals", "GOAL-003-no-stereotype", "goal", "")
+    out = _lint_copy(setup).stdout
+    assert "GOAL-001-ok" not in out, out
+    assert "GOAL-002-blank.md: required field sponsor is missing or empty" in out, out
+    assert out.count("GOAL-003-no-stereotype.md: ") == 1, out
+
+
+def test_every_type_reports_an_undeclared_field():
+    """Each type once, so that a new type cannot slip through."""
+    import yaml
+    specs = [yaml.safe_load(p.read_text(encoding="utf-8").split("---\n")[1])
+             for p in sorted((REPO / "sys42/method/metamodel/types").glob("type.*.md"))]
+    assert len(specs) > 15, len(specs)
+    extra = {"functional-requirement": "stereotype: agile\nlevel: story\n", "goal": "stereotype: vision\n"}
+
+    def setup(root):
+        for spec in specs:
+            _page(root, f"sys42/spec/{spec['folder']}", f"{spec['prefix']}-001-x", spec["name"],
+                  extra.get(spec["name"], "") + "invented: 1\n")
+    out = _lint_copy(setup).stdout
+    for spec in specs:
+        found = [line for line in out.splitlines()
+                 if f"{spec['prefix']}-001-x.md: field invented is not declared by {spec['name']}" in line]
+        assert len(found) == 1, f"{spec['name']}: {found}\n{out}"
+
+
+def test_the_status_is_one_of_the_types_lifecycle():
+    def setup(root):
+        for name, type_name, folder, status in (
+                ("STK-001-ok", "stakeholder", f"{_WIKI}/stakeholders", "deprecated"),
+                ("STK-002-invented", "stakeholder", f"{_WIKI}/stakeholders", "done"),
+                ("STK-003-of-an-issue", "stakeholder", f"{_WIKI}/stakeholders", "open"),
+                ("ISS-001-ok", "issue", f"{_WIKI}/issues", "in-progress"),
+                ("ISS-002-of-a-page", "issue", f"{_WIKI}/issues", "accepted"),
+                ("SRC-001-of-a-page", "source", "sys42/spec/archive/sources", "draft")):
+            _page(root, folder, name, type_name, f"status: {status}\n")
+        _fr(root, "FR-001-invented", "stereotype: agile\nlevel: story\nstatus: done\n")
+    out = _lint_copy(setup).stdout
+    assert "STK-001-ok" not in out and "ISS-001-ok" not in out, out
+    content, issue = "draft, review, accepted, deprecated", "open, in-progress, resolved, wontfix"
+    assert f"STK-002-invented.md: status done is not one of {content}" in out, out
+    assert f"STK-003-of-an-issue.md: status open is not one of {content}" in out, out
+    assert f"ISS-002-of-a-page.md: status accepted is not one of {issue}" in out, out
+    assert "SRC-001-of-a-page.md: status draft is not one of captured" in out, out
+    assert f"FR-001-invented.md: status done is not one of {content}" in out, out
+
+
+def test_dates_are_valid():
+    def setup(root):
+        def decision(name, extra):
+            _page(root, f"{_WIKI}/decisions", name, "decision-record", extra)
+        decision("DR-001-ok", 'created: 2026-01-01\nupdated: "2026-01-02"\ndecided:\n')
+        decision("DR-002-word", "updated: yesterday\n")
+        decision("DR-003-german", "decided: 31.12.2026\n")
+        decision("DR-004-time", "created: 2026-01-01 10:00:00\n")
+        decision("DR-006-month-ok", "decided: 2026-12\n")
+        decision("DR-007-no-such-month", "decided: 2026-13\n")
+        decision("DR-008-month-only", "updated: 2026-12\n")
+        decision("DR-005-no-such-day", 'updated: "2026-02-30"\n')
+    out = _lint_copy(setup).stdout
+    assert "DR-001-ok" not in out, out
+    assert "DR-006-month-ok" not in out, out
+    assert "DR-007-no-such-month.md: decided 2026-13 is not a date" in out, out
+    assert "DR-008-month-only.md: updated 2026-12 is not a date" in out, out
+    assert "DR-002-word.md: updated yesterday is not a date" in out, out
+    assert "DR-003-german.md: decided 31.12.2026 is not a date" in out, out
+    assert "DR-004-time.md: created 2026-01-01 10:00:00 is not a date" in out, out
+    assert "DR-005-no-such-day.md: updated 2026-02-30 is not a date" in out, out
+
+
+def test_an_issue_has_a_resolved_date_exactly_when_closed():
+    def setup(root):
+        for name, extra in (
+                ("ISS-001-open-ok", "status: open\nresolved:\n"),
+                ("ISS-002-closed-ok", "status: resolved\nresolved: 2026-01-02\n"),
+                ("ISS-003-resolved", "status: resolved\n"),
+                ("ISS-004-wontfix", "status: wontfix\nresolved:\n"),
+                ("ISS-005-in-progress", "status: in-progress\nresolved: 2026-01-02\n")):
+            _page(root, f"{_WIKI}/issues", name, "issue", extra)
+    out = _lint_copy(setup).stdout
+    assert "-ok.md" not in out, out
+    assert "ISS-003-resolved.md: status is resolved, but resolved: has no date" in out, out
+    assert "ISS-004-wontfix.md: status is wontfix, but resolved: has no date" in out, out
+    assert "ISS-005-in-progress.md: resolved: has a date, but status is in-progress" in out, out
+
+
 def test_findings_name_the_page_with_the_rules():
     def setup(root):
         _fr(root, "FR-001-no-actor", "stereotype: use-case\nlevel: sea\nprimary-actor:\nuse-case-scope: \"[[BB-001-x]]\"\n")
@@ -1075,48 +1405,8 @@ def test_findings_name_the_page_with_the_rules():
 
 
 if __name__ == "__main__":
-    test_findings_name_the_page_with_the_rules()
-    test_metamodel_lint_passes()
-    test_broken_input_is_a_finding_not_a_crash()
-    test_fr_pages_need_stereotype_level_and_filled_required_fields()
-    test_custom_stereotype_with_level_scoped_anchors()
-    test_a_project_stereotype_needs_its_template()
-    test_templates_hold_only_the_page()
-    test_stereotype_declarations_agree()
-    test_links_to_old_metamodel_names_are_flagged()
-    test_notations_left_in_an_old_folder_are_flagged()
-    test_domain_terms_enforce_the_structure_contract()
-    test_delivery_states_per_stereotype_and_strict_timestamps()
-    test_use_case_implemented_only_with_its_refining_stories()
-    test_use_case_delivery_ignores_withdrawn_stories_and_resolves_path_links()
-    test_diagram_pages_hold_one_block_in_their_syntax()
-    test_shipped_metamodel_pages_cite_no_decisions_or_requirements()
-    test_keys_from_before_metamodel_0_6_are_findings()
-    test_quality_requirements_name_q42_dimensions()
-    test_resource_pages_accept_budget_deadline_team_and_unquantified_funding()
-    test_resource_pages_reject_invalid_fields_and_member_links()
-    test_roadmap_accepts_disjoint_slices_and_whole_custom_requirements()
-    test_roadmap_reports_overlap_and_invalid_release_targets()
-    test_two_pages_never_share_an_id()
-    test_translations_map_language_codes_to_text()
-    test_wiki_yaml_names_the_project_language()
-    test_metamodel_translations_are_checked_too()
-    test_code_in_a_template_is_no_placeholder()
-    test_a_link_points_at_a_type_its_relation_allows()
-    test_a_template_placeholder_left_on_a_page_is_flagged()
-    test_any_in_a_pairing_allows_every_type()
-    test_a_broken_link_and_a_plain_value_are_no_target_findings()
-    test_a_page_cites_only_stable_targets()
-    test_a_structured_list_is_checked_at_from_and_to()
-    test_a_stereotypes_link_field_is_checked()
-    test_domain_term_links_stay_with_the_stricter_domain_term_check()
-    test_a_relation_without_an_edge_from_the_type_is_one_finding()
-    test_no_targets_skips_the_target_check()
-    test_a_use_case_sits_below_each_use_case_parent()
-    test_actor_fields_take_three_types()
-    test_a_use_case_has_one_primary_actor_and_one_scope()
-    test_a_building_block_names_no_requirement_or_goal_in_drivers()
-    test_an_actor_linked_in_a_step_is_in_a_field()
-    test_a_building_block_actor_stands_outside_the_scope()
-    test_stories_under_an_epic_under_a_use_case_count()
+    # Every test of this file: a list kept by hand missed four of them.
+    for name, test in list(globals().items()):
+        if name.startswith("test_"):
+            test()
     print("ALL PASSED")

@@ -14,4 +14,4 @@ edges:
 
 Links planned work to the requirements or building blocks it delivers. On a
 release entry, a requirement target assigns the whole FR or the named `slice`
-to that release. A non-release entry can reference the same FR for planning.
+to that release. A release without targets is an outlook. A non-release entry can reference the same FR for planning.

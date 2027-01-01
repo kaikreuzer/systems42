@@ -4,8 +4,8 @@ type: functional-requirement
 title: Define consistency rules
 status: draft
 created: 2026-10-13
-updated: 2026-12-04
-sources: ["[[SRC-007-team-meeting-2026-10-12]]", "[[SRC-042-requirements-for-types-and-templates]]"]
+updated: 2026-12-31
+sources: ["[[SRC-007-team-meeting-2026-10-12]]", "[[SRC-042-requirements-for-types-and-templates]]", "[[SRC-065-a-use-case-for-resolve-and-what-we-check-on-the-pages]]"]
 related: ["[[DT-004-inspect]]", "[[ISS-009-inspect-vocabulary-collides-with-constraint-type]]", "[[STK-002-requirements-engineers]]", "[[FR-041-check-the-metamodel-for-consistency]]"]
 tags: [functional-requirement]
 aliases: [Define consistency rules as checkable guardrails]
@@ -42,3 +42,4 @@ rules my project needs**.
 ## Hierarchy
 
 - **Parent:** [[FR-016-spec-inspection|FR-016]].
+- **Children:** [[FR-071-check-the-pages-of-a-specification|FR-071]].

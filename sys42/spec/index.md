@@ -30,7 +30,7 @@ every capture (the `sys42-capture` skill, step 7).
 - [DT-025](wiki/domain-terms/DT-025-recover-loop.md) — Recover loop (alias Archeology): the fifth loop; existing code at a fixed revision → top-down abstractions, evidence and gaps in a report for Capture. draft.
 - [DT-026](wiki/domain-terms/DT-026-abstraction.md) — Abstraction: a capability, boundary, building block or quality the code implements but never names; the opposite of duplicating code. draft.
 - [DT-027](wiki/domain-terms/DT-027-metamodel.md) — Metamodel: the method's types, relations, frameworks and stereotypes, one page each, with the page templates. `agreed: false`.
-- [DT-028](wiki/domain-terms/DT-028-rule.md) — Rule: a check Inspect runs against the spec, declared in the metamodel; not a constraint. `agreed: false`.
+- [DT-028](wiki/domain-terms/DT-028-rule.md) — Rule: a statement that must be true of the spec, with its reason; checked by the lint or Inspect; not a constraint. `agreed: false`.
 - [DT-029](wiki/domain-terms/DT-029-specification-wiki.md) — Specification wiki: the folder structure that holds a living spec with its method; what an install creates. `agreed: false`.
 - [DT-031](wiki/domain-terms/DT-031-semantic-anchor.md) — Semantic anchor: a well-known methodological standard cited by name instead of restated (concept by Ralf D. Müller). `agreed: false`.
 - [DT-033](wiki/domain-terms/DT-033-skill.md) — Skill: a packaged procedure an agent loads by name; one `sys42-<loop>` skill per loop. `agreed: false`.
@@ -77,7 +77,7 @@ every capture (the `sys42-capture` skill, step 7).
 
 - [ACT-001](wiki/diagrams/ACT-001-capture.md) — Capture raw input into the spec: activity diagram marked for replacement by a view derived from FR-043. draft.
 - [ACT-002](wiki/diagrams/ACT-002-inspect.md) — Inspect the spec against its rules: PlantUML activity diagram, check → findings become Issues → delivery drift. draft.
-- [ACT-003](wiki/diagrams/ACT-003-resolve.md) — Resolve open Issues and update the spec: PlantUML activity diagram, dashboard → human picks and discusses an Issue → AI updates as decided; the Issue ends resolved, in-progress or wontfix. draft.
+- [ACT-003](wiki/diagrams/ACT-003-resolve.md) — Resolve open Issues and update the spec: activity diagram marked for replacement by a view derived from FR-028; human names or chooses an Issue → AI recommends an option → human decides → AI updates as decided; the Issue ends resolved, in-progress or wontfix. draft.
 - [ACT-004](wiki/diagrams/ACT-004-implement.md) — Implement a functional requirement: PlantUML activity diagram, human selects → readiness and plan → approved build → evidence and PR. draft.
 - [ACT-005](wiki/diagrams/ACT-005-recover.md) — Recover a specification from existing code: PlantUML activity diagram, human names scope → pinned revision → top-down → report and closing round → Capture. draft.
 
@@ -107,7 +107,7 @@ every capture (the `sys42-capture` skill, step 7).
 - [FR-025](wiki/functional-requirements/FR-025-write-requirements-as-ears-sentences.md) — Write requirements with the EARS stereotype (story, Should; parent FR-023).
 - [FR-026](wiki/functional-requirements/FR-026-write-requirements-in-prose-with-acceptance-criteria.md) — Write requirements with the prose stereotype with acceptance criteria (story, Could; parent FR-023).
 - [FR-027](wiki/functional-requirements/FR-027-specify-an-information-need-as-report-brief-and-metric-definitions.md) — Specify information needs with the report-brief stereotype, with metric definitions (story, Could; parent FR-023).
-- [FR-028](wiki/functional-requirements/FR-028-resolve-open-issues-with-the-ai.md) — Resolve an open Issue (feature, Should).
+- [FR-028](wiki/functional-requirements/FR-028-resolve-open-issues-with-the-ai.md) — Resolve an open Issue (sea-level use case, Should; options with a recommendation, the human decides, the AI applies the decision).
 - [FR-029](wiki/functional-requirements/FR-029-implement-requirements.md) — Implement requirements (feature, Should; approved, traceable implementation loop).
 - [FR-030](wiki/functional-requirements/FR-030-approve-and-build-a-requirement-slice.md) — Approve and build a requirement slice (story, Should; parent FR-029).
 - [FR-031](wiki/functional-requirements/FR-031-track-requirement-delivery.md) — Track requirement delivery (story, Should; active Git baseline preserved through drift; use-case delivery checks refining stories; parent FR-029).
@@ -120,7 +120,7 @@ every capture (the `sys42-capture` skill, step 7).
 - [FR-040](wiki/functional-requirements/FR-040-evolve-the-method.md) — Evolve the method (epic, Must, enabler; maintainers change the method and deliver it to derived projects).
 - [FR-041](wiki/functional-requirements/FR-041-check-the-metamodel-for-consistency.md) — Check the metamodel for consistency (story, Must; parent FR-040).
 - [FR-042](wiki/functional-requirements/FR-042-carry-method-changes-into-derived-projects.md) — Carry method changes into derived projects through the maintainer workflows (story, Must; parent FR-040).
-- [FR-043](wiki/functional-requirements/FR-043-capture-a-source.md) — Capture a source (sea-level use case, Must, implemented; source approval, integration, closing round, provenance and archive).
+- [FR-043](wiki/functional-requirements/FR-043-capture-a-source.md) — Capture a source (sea-level use case, Must, implemented; source approval, integration, closing round, comparison with the original, provenance and archive).
 - [FR-044](wiki/functional-requirements/FR-044-record-project-resources-and-teams.md) — Record project resources and teams in R4 (Resources & Teams) (story, Must, implemented; parent FR-045).
 - [FR-045](wiki/functional-requirements/FR-045-requirements-documentation-req42.md) — Requirements documentation (req42) in the same specification as architecture (feature).
 - [FR-046](wiki/functional-requirements/FR-046-apply-project-specific-conventions.md) — Apply project-specific conventions (story, Should; parent FR-040).
@@ -146,19 +146,20 @@ every capture (the `sys42-capture` skill, step 7).
 - [FR-068](wiki/functional-requirements/FR-068-name-the-actors-and-the-scope-of-a-use-case-in-fields.md) — Name the actors and the scope of a use case in fields: `supporting-actors:`, wider `primary-actor:`, and `use-case-scope:` in place of `scope-building-block:` (story, Should; parent FR-023).
 - [FR-069](wiki/functional-requirements/FR-069-see-who-uses-a-system-and-for-what-in-a-use-case-diagram.md) — See who uses a system, and for what, in a use case diagram computed per scope (story, Should; parent FR-023).
 - [FR-070](wiki/functional-requirements/FR-070-see-all-requirements-in-one-map.md) — See all functional requirements, whatever their stereotype, in one map arranged by parents and release (story, Should; parent FR-003).
+- [FR-071](wiki/functional-requirements/FR-071-check-the-pages-of-a-specification.md) — Check the pages of a specification (prose requirement; 17 rules, each with its reason; parent FR-017).
 - [FR-065](wiki/functional-requirements/FR-065-start-the-dashboard-tested-with-the-starter-kit.md) — Start the configured dashboard and update it independently to the newest compatible release (story, Must; parent FR-010).
 
 ## Quality requirements
 
-- [QR-001](wiki/quality-requirements/QR-001-model-independence.md) — Model independence (flexible; reference set: 2 frontier models, 1 local LLM). testable: true.
+- [QR-001](wiki/quality-requirements/QR-001-model-independence.md) — Model independence (flexible; reference set: 2 frontier models, 1 local LLM, Mistral 5 Nano). testable: true.
 - [QR-002](wiki/quality-requirements/QR-002-harness-independence.md) — Harness independence (flexible; no step depends on one harness; must pass: Claude Code, Codex, OpenCode). testable: true.
 - [QR-003](wiki/quality-requirements/QR-003-sub-index-navigability.md) — Sub-index navigability (maintainable, usable; ≤ 2 reads from root, ≤ ~100 entries per sub-index). testable: true.
 - [QR-005](wiki/quality-requirements/QR-005-the-brand-is-legible.md) — The brand is legible (usable; text ≥ 4.5:1, logo and favicon strands ≥ 3:1, WCAG 2.2). testable: true.
-- [QR-006](wiki/quality-requirements/QR-006-every-fact-in-one-place.md) — Every fact in one place (maintainable; each fact stated once, forgotten files named). testable: true.
+- [QR-006](wiki/quality-requirements/QR-006-every-fact-in-one-place.md) — Every fact in one place (maintainable; each fact stated once, in the metamodel and the skills, forgotten files named). testable: true.
 - [QR-007](wiki/quality-requirements/QR-007-understandable-for-maintainers.md) — Understandable for maintainers (maintainable; ≤ 2 reads per type). testable: true.
 - [QR-008](wiki/quality-requirements/QR-008-safe-evolution-of-derived-projects.md) — Safe evolution of derived projects (flexible, operable; sync loses no project change, such as its language setting). testable: true.
 - [QR-009](wiki/quality-requirements/QR-009-translatable.md) — Translatable (flexible; stub, to be detailed from meta#65). testable: false.
-- [QR-010](wiki/quality-requirements/QR-010-small-agent-context.md) — Small agent context (efficient, Could; method files < 32,000 tokens for a local 64K model). testable: true.
+- [QR-010](wiki/quality-requirements/QR-010-small-agent-context.md) — Small agent context (efficient, Could; method files < 32,000 tokens for a local model with a 128K window). testable: true.
 - [QR-011](wiki/quality-requirements/QR-011-install-and-bootstrap-on-windows-macos-and-linux.md) — Install and bootstrap on Windows, macOS and Linux through all four routes (flexible, operable; Must). testable: true.
 
 ## Constraints
@@ -267,6 +268,7 @@ Former ADRs keep their number (ADR-NNNN → DR-NNN, see DR-034); gaps are record
 - [ISS-023](wiki/issues/ISS-023-no-goal-for-maintainers-evolving-the-method.md) — Which goal does evolving the method serve? Resolved 2026-12-02: FR-040 is an enabler (`lane: platform`).
 - [ISS-025](wiki/issues/ISS-025-should-recover-s-report-also-wait-for-approval-before-it-ent.md) — Should Recover's report also wait for approval before it enters the inbox? Open; until decided it is an exception.
 - [ISS-026](wiki/issues/ISS-026-do-we-need-both-links-between-requirements-and-building-bloc.md) — Do we need both links between requirements and building blocks? Resolved: one link, `implemented-by:` (DR-057).
+- [ISS-028](wiki/issues/ISS-028-does-mistral-5-nano-pass-the-reference-capture-on-own-hardwa.md) — Does Mistral 5 Nano pass the reference capture on own hardware? Open; until then it may run in the cloud.
 
 ## Sources
 
@@ -312,3 +314,5 @@ Former ADRs keep their number (ADR-NNNN → DR-NNN, see DR-034); gaps are record
 - [SRC-061](archive/sources/SRC-061-use-case-diagram-as-a-projection.md) — Use case diagram as a projection, GitHub issue systems42-dashboard#228 with a proposal. Origin: `archive/captured/use-case-diagram-projection.md`.
 - [SRC-062](archive/sources/SRC-062-one-relation-implemented-by-between-requirement-and-building.md) — One relation implemented-by between requirement and building block, a note on GitHub issue #105. Origin: `archive/captured/implemented-by.md`.
 - [SRC-063](archive/sources/SRC-063-requirements-map-for-all-functional-requirements.md) — Requirements map for all functional requirements, a note on GitHub issue #43. Origin: `archive/captured/requirements-map.md`.
+- [SRC-064](archive/sources/SRC-064-findings-from-the-shop-example-runs.md) — Findings from the Shop Example runs, a note on GitHub issue #274. Origin: `archive/captured/shop-example-findings.md`.
+- [SRC-065](archive/sources/SRC-065-a-use-case-for-resolve-and-what-we-check-on-the-pages.md) — A use case for Resolve, and what we check on the pages. Origin: `archive/captured/use-case-for-resolve-and-page-checks.md`.
